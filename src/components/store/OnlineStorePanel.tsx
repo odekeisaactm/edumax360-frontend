@@ -33,6 +33,7 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
   const [values, setValues] = useState('');
   const [priceOverride, setPriceOverride] = useState('');
   const [creating, setCreating] = useState(false);
+  const [removing, setRemoving] = useState<number | null>(null);
 
   const say = (type: 'ok' | 'err', text: string) => { setMsg({ type, text }); setTimeout(() => setMsg(null), 4000); };
 
@@ -108,6 +109,36 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
   const removeImage = async (id: number) => {
     if (!window.confirm('Remove this picture?')) return;
     try { await storeProductAPI.deleteImage(id); onChanged(); } catch (e) { say('err', errText(e)); }
+  };
+
+  /** Delete an option; if it has history (stock-ins, sales, orders), offer to deactivate it instead. */
+  const removeOption = async (v: any) => {
+    const label = Object.values(v.attributes || {}).join(', ') || v.name;
+    if (!window.confirm(`Delete the option "${label}"? This cannot be undone.`)) return;
+    setRemoving(v.id);
+    try {
+      await inventoryItemAPI.delete(v.id);
+      say('ok', `"${label}" deleted`);
+      onChanged();
+    } catch (e: any) {
+      const used = e?.response?.status === 400 || /used|protect/i.test(errText(e));
+      if (used && window.confirm(`"${label}" has stock or sales history, so it can't be deleted.
+
+Deactivate it instead? It will stop showing in the till and the parent store, and its history is kept.`)) {
+        try {
+          await inventoryItemAPI.update(v.id, { is_active: false } as any);
+          say('ok', `"${label}" deactivated`);
+          onChanged();
+        } catch (e2) { say('err', errText(e2)); }
+      } else if (!used) {
+        say('err', errText(e));
+      }
+    } finally { setRemoving(null); }
+  };
+
+  const reactivate = async (v: any) => {
+    try { await inventoryItemAPI.update(v.id, { is_active: true } as any); say('ok', 'Option active again'); onChanged(); }
+    catch (e) { say('err', errText(e)); }
   };
 
   const createVariants = async () => {
@@ -224,11 +255,24 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
               <thead className="text-xs text-slate-400 uppercase"><tr><th className="text-left py-2">Option</th><th className="text-right py-2">Price</th><th className="text-right py-2">Stock</th><th /></tr></thead>
               <tbody className="divide-y divide-slate-50">
                 {item.variants.map((v: any) => (
-                  <tr key={v.id}>
-                    <td className="py-2 text-slate-700">{Object.values(v.attributes || {}).join(', ') || v.name}</td>
+                  <tr key={v.id} className={v.is_active === false ? 'opacity-50' : ''}>
+                    <td className="py-2 text-slate-700">
+                      {Object.values(v.attributes || {}).join(', ') || v.name}
+                      {v.is_active === false && <span className="ml-2 text-[10px] font-bold text-slate-500 uppercase">Inactive</span>}
+                    </td>
                     <td className="py-2 text-right">{naira(v.price)}</td>
                     <td className="py-2 text-right font-semibold">{Number(v.total_quantity)}</td>
-                    <td className="py-2 text-right"><Link href={`/dashboard/staff/inventory/items/${v.id}`} className="text-xs font-semibold text-indigo-600 hover:underline">Open</Link></td>
+                    <td className="py-2 text-right whitespace-nowrap">
+                      <Link href={`/dashboard/staff/inventory/items/${v.id}`} className="text-xs font-semibold text-indigo-600 hover:underline">Open</Link>
+                      {canEdit && (v.is_active === false ? (
+                        <button onClick={() => reactivate(v)} className="ml-3 text-xs font-semibold text-emerald-600 hover:underline">Activate</button>
+                      ) : (
+                        <button onClick={() => removeOption(v)} disabled={removing === v.id}
+                          className="ml-3 text-xs font-semibold text-rose-600 hover:underline disabled:opacity-40 inline-flex items-center gap-1">
+                          {removing === v.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />} Delete
+                        </button>
+                      ))}
+                    </td>
                   </tr>
                 ))}
               </tbody>

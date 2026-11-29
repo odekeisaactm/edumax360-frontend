@@ -10,9 +10,7 @@ import Link from 'next/link';
 import { useWard, wardFirstName } from '@/context/WardContext';
 import { storeAPI, naira, type StoreCatalogue, type StoreProduct, type StoreVariant } from '@/lib/store.service';
 import { useStoreCart } from '@/components/store/useStoreCart';
-import {
-  ShoppingBag, Search, X, Loader2, AlertCircle, Plus, Minus, ShoppingCart, Store, Package, Info, ReceiptText,
-} from 'lucide-react';
+import { ShoppingBag, Search, X, Loader2, AlertCircle, Plus, Minus, ShoppingCart, Store, Package, Info, ReceiptText, Trash2 } from 'lucide-react';
 
 function errText(e: any) {
   return e?.response?.data?.message || e?.response?.data?.error || e?.message || 'Could not load the store.';
@@ -143,7 +141,17 @@ export default function ParentStorePage() {
       {open && <ProductModal product={open} wardId={selectedWard?.id}
         preorder={data?.settings.out_of_stock === 'preorder'} onClose={() => setOpen(null)}
         onAdded={() => { setOpen(null); setCartOpen(true); }} />}
-      {cartOpen && <CartDrawer wardId={selectedWard?.id} wardName={wardFirstName(selectedWard)} onClose={() => setCartOpen(false)} />}
+      {cartOpen && (
+        <CartDrawer
+          wardId={selectedWard?.id}
+          wardName={wardFirstName(selectedWard)}
+          imageFor={(itemId: number) => {
+            const prod = data?.products.find(pr => pr.variants.some(v => v.id === itemId));
+            return prod?.images[0]?.url;
+          }}
+          onClose={() => setCartOpen(false)}
+        />
+      )}
     </div>
   );
 }
@@ -305,7 +313,7 @@ function ProductModal({ product, wardId, preorder, onClose, onAdded }: {
   );
 }
 
-function CartDrawer({ wardId, wardName, onClose }: { wardId?: number; wardName?: string; onClose: () => void }) {
+function CartDrawer({ wardId, wardName, imageFor, onClose }: { wardId?: number; wardName?: string; imageFor?: (itemId: number) => string | undefined; onClose: () => void }) {
   const cart = useStoreCart(wardId);
   const groups = useMemo(() => {
     const g: Record<string, { shop: string; lines: { line: typeof cart.lines[number]; index: number }[] }> = {};
@@ -333,13 +341,17 @@ function CartDrawer({ wardId, wardName, onClose }: { wardId?: number; wardName?:
                 {g.lines.map(({ line, index }) => (
                   <div key={`${line.item_id}-${line.location_id ?? ''}`} className="flex gap-3 border border-slate-100 rounded-xl p-2.5">
                     <div className="w-14 h-14 rounded-lg bg-slate-50 overflow-hidden shrink-0">
-                      {line.image
+                      {(imageFor?.(line.item_id) || line.image)
                         // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={line.image} alt="" className="w-full h-full object-cover" />
+                        ? <img src={imageFor?.(line.item_id) || line.image} alt="" className="w-full h-full object-cover" />
                         : <div className="w-full h-full flex items-center justify-center"><Package className="h-5 w-5 text-slate-300" /></div>}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-slate-800 truncate">{line.name}</p>
+                      <div className="flex items-start gap-2">
+                        <p className="flex-1 text-sm font-semibold text-slate-800 truncate">{line.name}</p>
+                        <button onClick={() => cart.remove(index)} title="Remove from cart"
+                          className="p-1 -m-1 text-slate-400 hover:text-rose-600 shrink-0"><Trash2 className="h-4 w-4" /></button>
+                      </div>
                       {line.label && <p className="text-xs text-slate-500">{line.label}</p>}
                       <div className="flex items-center justify-between mt-1">
                         <div className="flex items-center border border-slate-200 rounded-lg">
