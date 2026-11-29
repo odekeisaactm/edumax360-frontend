@@ -139,8 +139,9 @@ export default function ItemsPage() {
       if (category) params.category = category;
       if (activeOnly) params.is_active = 'true';
       // One row per product; its sizes/colours live inside the product page.
-      // While searching, options are included so "blue" still finds "Wipes (blue)".
-      if (!search) params.base_only = 'true';
+      // An option only gets its own row when the search matches it but not its
+      // product (so "blue" still finds "Wipes (blue)").
+      params.group_options = 'true';
 
       const data = await inventoryItemAPI.list(params);
 
@@ -470,6 +471,9 @@ export default function ItemsPage() {
                         </span>
                       )}
                     </p>
+                    {(item as any).variant_of_name && (
+                      <p className="text-[11px] text-indigo-600 truncate">Option of {(item as any).variant_of_name}</p>
+                    )}
                     {item.barcode && <p className="text-[11px] font-mono text-slate-400 truncate">{item.barcode}</p>}
                   </div>
 
@@ -493,7 +497,12 @@ export default function ItemsPage() {
 
                   {/* Status */}
                   <div className="hidden sm:block">
-                    {item.is_low_stock ? (
+                    {Number(item.total_quantity) <= 0 ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border bg-rose-50 text-rose-700 border-rose-100">
+                        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-rose-500" />
+                        Out of Stock
+                      </span>
+                    ) : item.is_low_stock ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border bg-orange-50 text-orange-700 border-orange-100">
                         <span className="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-orange-500" />
                         Low Stock
