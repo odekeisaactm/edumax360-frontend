@@ -4,9 +4,9 @@
  * Product page → "Online Store" tab: show to parents, description,
  * pictures, and sizes / colours (each variant is its own stock item).
  */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { inventoryItemAPI } from '@/lib/api';
+import { inventoryItemAPI, inventoryLocationAPI } from '@/lib/api';
 import { storeProductAPI, naira } from '@/lib/store.service';
 import { Globe, ImagePlus, Trash2, Loader2, Plus, X, Layers, AlertCircle, CheckCircle2 } from 'lucide-react';
 
@@ -36,6 +36,21 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
 
   const say = (type: 'ok' | 'err', text: string) => { setMsg({ type, text }); setTimeout(() => setMsg(null), 4000); };
 
+  // Online shops (Sells: Online or Both) this product can be listed in.
+  const [onlineShops, setOnlineShops] = useState<{ id: number; name: string }[]>([]);
+  const [addShop, setAddShop] = useState('');
+  const [assigning, setAssigning] = useState(false);
+  useEffect(() => {
+    inventoryLocationAPI.list().then((r: any) => {
+      const list = (Array.isArray(r) ? r : r?.results ?? []) as any[];
+      setOnlineShops(list.filter(l => l.location_type === 'shop' && l.is_active !== false && ['online', 'both'].includes(l.sales_channel))
+        .map(l => ({ id: l.id, name: l.name })));
+    }).catch(() => {});
+  }, []);
+  const inShopIds = new Set<number>((item.location_stocks || []).map((s: any) => s.location));
+  const listedIn = onlineShops.filter(s => inShopIds.has(s.id));
+  const notIn = onlineShops.filter(s => !inShopIds.has(s.id));
+
   if (isVariant) {
     return (
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 text-sm text-slate-600">
@@ -46,10 +61,32 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
     );
   }
 
+  /** "Show to parents" saves as soon as it is switched. */
+  const toggleOnline = async (on: boolean) => {
+    setShowOnline(on);
+    setSaving(true);
+    try {
+      await inventoryItemAPI.update(item.id, { show_online: on } as any);
+      say('ok', on ? 'Now shown to parents' : 'Hidden from parents');
+      onChanged();
+    } catch (e) { setShowOnline(!on); say('err', errText(e)); } finally { setSaving(false); }
+  };
+
+  const assignTo = async () => {
+    if (!addShop) return;
+    setAssigning(true);
+    try {
+      await storeProductAPI.assignToShop(Number(addShop), { item_ids: [item.id] });
+      say('ok', 'Added to the shop');
+      setAddShop('');
+      onChanged();
+    } catch (e) { say('err', errText(e)); } finally { setAssigning(false); }
+  };
+
   const save = async () => {
     setSaving(true);
     try {
-      await inventoryItemAPI.update(item.id, { show_online: showOnline, description } as any);
+      await inventoryItemAPI.update(item.id, { description } as any);
       say('ok', 'Saved');
       onChanged();
     } catch (e) { say('err', errText(e)); } finally { setSaving(false); }
@@ -86,7 +123,7 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
     } catch (e) { say('err', errText(e)); } finally { setCreating(false); }
   };
 
-  const dirty = showOnline !== !!item.show_online || description !== (item.description || '');
+  const dirty = description !== (item.description || '');
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
@@ -104,8 +141,31 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
             <p className="text-sm font-semibold text-slate-800">Show to parents</p>
             <p className="text-xs text-slate-500">Appears in the online store if a shop that sells it is online.</p>
           </div>
-          <input type="checkbox" checked={showOnline} disabled={!canEdit} onChange={e => setShowOnline(e.target.checked)} className="h-5 w-5 accent-indigo-600" />
+          <input type="checkbox" checked={showOnline} disabled={!canEdit || saving} onChange={e => toggleOnline(e.target.checked)} className="h-5 w-5 accent-indigo-600" />
         </label>
+        <div className="rounded-xl border border-slate-100 p-3 text-sm">
+          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Online shops selling it</p>
+          {onlineShops.length === 0 ? (
+            <p className="text-xs text-amber-700">No shop sells online yet. Set a shop&apos;s &quot;Sells&quot; to Online or Both under Locations.</p>
+          ) : listedIn.length === 0 ? (
+            <p className="text-xs text-amber-700">Not in any online shop yet, so parents can&apos;t see it. Add it to a shop below.</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {listedIn.map(s => <span key={s.id} className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">{s.name}</span>)}
+            </div>
+          )}
+          {canEdit && notIn.length > 0 && (
+            <div className="flex gap-2 mt-2">
+              <select value={addShop} onChange={e => setAddShop(e.target.value)} className="flex-1 border border-slate-200 rounded-lg px-2 py-1.5 text-sm bg-white">
+                <option value="">Add to a shop…</option>
+                {notIn.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+              <button onClick={assignTo} disabled={!addShop || assigning} className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1">
+                {assigning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Add
+              </button>
+            </div>
+          )}
+        </div>
         <div>
           <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Description</label>
           <textarea value={description} disabled={!canEdit} onChange={e => setDescription(e.target.value)} rows={4}
@@ -115,7 +175,7 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
         {canEdit && (
           <button onClick={save} disabled={saving || !dirty}
             className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold disabled:opacity-40 flex items-center gap-2">
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save description
           </button>
         )}
       </div>

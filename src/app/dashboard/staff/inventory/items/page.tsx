@@ -138,6 +138,9 @@ export default function ItemsPage() {
       if (search) params.search = search;
       if (category) params.category = category;
       if (activeOnly) params.is_active = 'true';
+      // One row per product; its sizes/colours live inside the product page.
+      // While searching, options are included so "blue" still finds "Wipes (blue)".
+      if (!search) params.base_only = 'true';
 
       const data = await inventoryItemAPI.list(params);
 
@@ -459,7 +462,14 @@ export default function ItemsPage() {
 
                   {/* Name */}
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-slate-900 text-sm truncate">{item.name}</p>
+                    <p className="font-semibold text-slate-900 text-sm truncate flex items-center gap-2">
+                      <span className="truncate">{item.name}</span>
+                      {(item as any).variant_count > 0 && (
+                        <span className="flex-shrink-0 px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold">
+                          {(item as any).variant_count} option{(item as any).variant_count === 1 ? '' : 's'}
+                        </span>
+                      )}
+                    </p>
                     {item.barcode && <p className="text-[11px] font-mono text-slate-400 truncate">{item.barcode}</p>}
                   </div>
 
