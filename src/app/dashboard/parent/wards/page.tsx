@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useWard } from '@/context/WardContext';
+import { useWard, wardFullName } from '@/context/WardContext';
 import { 
   Users, CheckCircle2, ChevronRight, GraduationCap, MapPin, 
   Calendar, CreditCard, ShieldCheck, Loader2
@@ -49,11 +49,11 @@ export default function MyWardsPage() {
               <div className="flex items-center gap-6 mb-6">
                 <img 
                   src={ward.image || '/images/default-avatar.png'} 
-                  alt={ward.first_name}
+                  alt={wardFullName(ward)}
                   className="w-20 h-20 rounded-3xl object-cover border-4 border-slate-50 shadow-sm"
                 />
                 <div>
-                  <h3 className="text-xl font-black text-slate-800">{ward.first_name} {ward.last_name}</h3>
+                  <h3 className="text-xl font-black text-slate-800">{wardFullName(ward)}</h3>
                   <p className="text-sm text-slate-400 font-bold uppercase tracking-widest">{ward.registration_number}</p>
                 </div>
               </div>

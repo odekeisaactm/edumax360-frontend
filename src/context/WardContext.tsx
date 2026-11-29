@@ -5,8 +5,9 @@ import { api } from '@/lib/api';
 
 export interface Ward {
   id: number;
-  first_name: string;
-  last_name: string;
+  first_name?: string;
+  full_name?: string;
+  last_name?: string;
   registration_number: string;
   image?: string;
   current_class_name?: string;
@@ -89,4 +90,16 @@ export function useWard() {
     throw new Error('useWard must be used within a WardProvider');
   }
   return context;
+}
+
+/** The child's first name: the server sends full_name ("ADA OBI"), not first_name. */
+export function wardFirstName(w?: { first_name?: string; full_name?: string } | null): string {
+  const raw = (w?.first_name || w?.full_name || '').trim().split(/\s+/)[0] || '';
+  return raw ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : '';
+}
+
+/** The child's full name in title case. */
+export function wardFullName(w?: { first_name?: string; last_name?: string; full_name?: string } | null): string {
+  const raw = (w?.full_name || `${w?.first_name ?? ''} ${w?.last_name ?? ''}`).trim();
+  return raw.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
 }

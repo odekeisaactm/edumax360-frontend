@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useWard } from '@/context/WardContext';
+import { useWard, wardFirstName, wardFullName } from '@/context/WardContext';
 import { useAuth } from '@/context/AuthContext';
 import { storeAPI, naira, type StoreSettings } from '@/lib/store.service';
 import { useStoreCart } from '@/components/store/useStoreCart';
@@ -108,7 +108,7 @@ export default function StoreCheckoutPage() {
         <Link href="/dashboard/parent/store" className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /></Link>
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Checkout</h1>
-          <p className="text-xs sm:text-sm text-slate-500">Order for {selectedWard.first_name} {selectedWard.last_name}</p>
+          <p className="text-xs sm:text-sm text-slate-500">Order for {wardFullName(selectedWard)}</p>
         </div>
       </div>
 
@@ -169,7 +169,7 @@ export default function StoreCheckoutPage() {
                   <input type="radio" className="sr-only" disabled={!walletOk} checked={method === 'wallet'} onChange={() => setMethod('wallet')} />
                   <Wallet className="h-5 w-5 text-emerald-600" />
                   <div>
-                    <p className="text-sm font-semibold text-slate-800">{selectedWard.first_name}&apos;s canteen wallet</p>
+                    <p className="text-sm font-semibold text-slate-800">{wardFirstName(selectedWard)}&apos;s canteen wallet</p>
                     <p className="text-xs text-slate-500">
                       {balance === null ? 'Balance unavailable' : `Balance ${naira(balance)}${walletOk ? '' : ' — not enough'}`}
                     </p>

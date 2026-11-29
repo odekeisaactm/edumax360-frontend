@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useWard } from '@/context/WardContext';
+import { useWard, wardFirstName } from '@/context/WardContext';
 import { storeAPI, naira, type StoreCatalogue, type StoreProduct, type StoreVariant } from '@/lib/store.service';
 import { useStoreCart } from '@/components/store/useStoreCart';
 import {
@@ -73,7 +73,7 @@ export default function ParentStorePage() {
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">School Store</h1>
             <p className="text-xs sm:text-sm text-slate-500">
-              Order and pay from home — collect at school{selectedWard ? ` for ${selectedWard.first_name}` : ''}.
+              Order and pay from home — collect at school{selectedWard ? ` for ${wardFirstName(selectedWard)}` : ''}.
             </p>
           </div>
         </div>
@@ -143,7 +143,7 @@ export default function ParentStorePage() {
       {open && <ProductModal product={open} wardId={selectedWard?.id}
         preorder={data?.settings.out_of_stock === 'preorder'} onClose={() => setOpen(null)}
         onAdded={() => { setOpen(null); setCartOpen(true); }} />}
-      {cartOpen && <CartDrawer wardId={selectedWard?.id} wardName={selectedWard?.first_name} onClose={() => setCartOpen(false)} />}
+      {cartOpen && <CartDrawer wardId={selectedWard?.id} wardName={wardFirstName(selectedWard)} onClose={() => setCartOpen(false)} />}
     </div>
   );
 }

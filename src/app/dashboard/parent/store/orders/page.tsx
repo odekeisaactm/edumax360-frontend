@@ -7,7 +7,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useWard } from '@/context/WardContext';
+import { useWard, wardFirstName } from '@/context/WardContext';
 import { useAuth } from '@/context/AuthContext';
 import {
   storeAPI, naira, PART_STATUS_STYLE, type StoreOrder,
@@ -116,7 +116,7 @@ function OrdersContent() {
           <Link href="/dashboard/parent/store" className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /></Link>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">My Orders</h1>
-            <p className="text-xs sm:text-sm text-slate-500">{selectedWard ? `Orders for ${selectedWard.first_name}` : 'Store orders'}</p>
+            <p className="text-xs sm:text-sm text-slate-500">{selectedWard ? `Orders for ${wardFirstName(selectedWard)}` : 'Store orders'}</p>
           </div>
         </div>
         <button onClick={() => load()} className="p-2 rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50" title="Refresh"><RefreshCw className="h-4 w-4" /></button>
