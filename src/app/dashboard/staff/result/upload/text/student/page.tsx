@@ -11,6 +11,7 @@ import {
   Mic, MicOff, MessageSquare
 } from 'lucide-react';
 import { resultVoiceAPI } from '@/lib/result.service';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 // ─── Voice AI Types ────────────────────────────────────────────────────────────
 interface VoiceLog {
@@ -388,9 +389,8 @@ export default function TextStudentUploadPage() {
     } else if (intentData.intent === 'save') {
       handleSubmit();
     } else if (intentData.intent === 'save_and_complete') {
-      if (confirm("Save and leave page?")) {
-        handleSubmit();
-      }
+      confirmDialog({ title: 'Save and leave?', message: 'Your entries will be saved before leaving this page.', confirmText: 'Save and leave' })
+        .then(ok => { if (ok) handleSubmit(); });
     } else if (intentData.intent === 'dismiss') {
        setToasts(prev => prev.filter(t => t.type !== 'error'));
     }

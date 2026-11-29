@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import RichContent from '@/components/assessment/rich/RichContent';
 import { richToPlain } from '@/components/assessment/rich/richText';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -804,12 +805,15 @@ export default function ExamScheduleDetailPage() {
     if (!scheduleId) return;
     if (selectedQuestions.length === 0) {
       // Saving an empty list clears the schedule (it goes back to draft).
-      if (!window.confirm('Remove ALL questions from this schedule? It will go back to draft until questions are added again.')) {
+      if (!(await confirmDialog({ title: 'Remove all questions?', message: 'This schedule will go back to draft until questions are added again.', confirmText: 'Remove all', tone: 'danger' }))) {
         return;
       }
     }
-    if (marksMismatch && !window.confirm(
-      `The questions add up to ${currentMarks} marks, but the exam mark is ${targetMarks}.\n\nSave anyway?`)) {
+    if (marksMismatch && !(await confirmDialog({
+      title: 'Marks do not match',
+      message: `The questions add up to ${currentMarks} marks, but the exam mark is ${targetMarks}.\n\nSave anyway?`,
+      confirmText: 'Save anyway',
+    }))) {
       return;
     }
 

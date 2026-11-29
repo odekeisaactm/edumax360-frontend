@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import GlobalInputFixes from "@/components/GlobalInputFixes";
+import { DialogHost } from "@/components/ui/ConfirmDialog";
 import SchoolTabBranding from "@/components/SchoolTabBranding";
 import { apiUrlForHost } from "@/lib/getApiUrl";
 
@@ -61,6 +62,7 @@ export default function RootLayout({
       >
         <AuthProvider>
           <GlobalInputFixes />
+          <DialogHost />
           <SchoolTabBranding />
           {children}
         </AuthProvider>

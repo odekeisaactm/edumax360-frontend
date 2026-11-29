@@ -19,6 +19,7 @@ import {
   AlertTriangle, Phone, FilterX,
 } from 'lucide-react';
 import type { ExportRow } from './DepositsExporter';
+import { alertDialog } from '@/components/ui/ConfirmDialog';
 
 const DepositsExporter = dynamic(() => import('./DepositsExporter'), { ssr: false });
 
@@ -155,7 +156,7 @@ function triggerPrintReceipt(item: any, viewType: 'student' | 'staff', schoolNam
   const personName = toTitleCase(person?.full_name || `${person?.first_name || ''} ${person?.last_name || ''}`.trim());
   const regNo = isStudent ? person?.registration_number : person?.staff_id;
   const win = window.open('', '_blank');
-  if (!win) { alert('Please allow pop-ups to print receipts.'); return; }
+  if (!win) { alertDialog({ title: 'Pop-ups are blocked', message: 'Please allow pop-ups for this site to print receipts.' }); return; }
 
   const html = `<!DOCTYPE html>
 <html>

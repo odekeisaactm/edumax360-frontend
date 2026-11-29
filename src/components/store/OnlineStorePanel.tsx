@@ -7,6 +7,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { inventoryItemAPI, inventoryLocationAPI } from '@/lib/api';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { storeProductAPI, naira } from '@/lib/store.service';
 import { Globe, ImagePlus, Trash2, Loader2, Plus, X, Layers, AlertCircle, CheckCircle2 } from 'lucide-react';
 
@@ -33,6 +34,7 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
   const [values, setValues] = useState('');
   const [priceOverride, setPriceOverride] = useState('');
   const [creating, setCreating] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
   const [removing, setRemoving] = useState<number | null>(null);
 
   const say = (type: 'ok' | 'err', text: string) => { setMsg({ type, text }); setTimeout(() => setMsg(null), 4000); };
@@ -55,6 +57,7 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
   if (isVariant) {
     return (
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 text-sm text-slate-600">
+        {confirmDialog}
         This is a size/colour of <Link href={`/dashboard/staff/inventory/items/${item.variant_of}`} className="font-semibold text-indigo-600 hover:underline">{item.variant_of_name}</Link>.
         Pictures, description and &quot;show to parents&quot; are set on the main product.
         <p className="mt-2 text-xs text-slate-500">Options: {Object.entries(item.attributes || {}).map(([k, v]) => `${k}: ${v}`).join(', ') || '—'}</p>
@@ -107,14 +110,14 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
   };
 
   const removeImage = async (id: number) => {
-    if (!window.confirm('Remove this picture?')) return;
+    if (!(await confirm({ title: 'Remove this picture?', message: 'Parents will no longer see it in the store.', confirmText: 'Remove', tone: 'danger' }))) return;
     try { await storeProductAPI.deleteImage(id); onChanged(); } catch (e) { say('err', errText(e)); }
   };
 
   /** Delete an option; if it has history (stock-ins, sales, orders), offer to deactivate it instead. */
   const removeOption = async (v: any) => {
     const label = Object.values(v.attributes || {}).join(', ') || v.name;
-    if (!window.confirm(`Delete the option "${label}"? This cannot be undone.`)) return;
+    if (!(await confirm({ title: `Delete "${label}"?`, message: 'This option will be removed for good. This cannot be undone.', confirmText: 'Delete', tone: 'danger' }))) return;
     setRemoving(v.id);
     try {
       await inventoryItemAPI.delete(v.id);
@@ -122,9 +125,11 @@ export default function OnlineStorePanel({ item, canEdit, onChanged }: Props) {
       onChanged();
     } catch (e: any) {
       const used = e?.response?.status === 400 || /used|protect/i.test(errText(e));
-      if (used && window.confirm(`"${label}" has stock or sales history, so it can't be deleted.
-
-Deactivate it instead? It will stop showing in the till and the parent store, and its history is kept.`)) {
+      if (used && await confirm({
+        title: `Can't delete "${label}"`,
+        message: 'It has stock or sales history, which must be kept.\n\nDeactivate it instead? It will stop showing in the till and the parent store.',
+        confirmText: 'Deactivate', tone: 'danger',
+      })) {
         try {
           await inventoryItemAPI.update(v.id, { is_active: false } as any);
           say('ok', `"${label}" deactivated`);
@@ -158,6 +163,7 @@ Deactivate it instead? It will stop showing in the till and the parent store, an
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+      {confirmDialog}
       {msg && (
         <div className={`lg:col-span-2 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'}`}>
           {msg.type === 'ok' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />} {msg.text}

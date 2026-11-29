@@ -14,6 +14,7 @@ import {
   invoiceCartAPI, type InvoiceCart, type CartItem, type CartCatalogEntry, type CartTarget,
 } from '@/lib/invoiceCart';
 import { usePeriodLabels } from '@/lib/usePeriodLabels';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const naira = (v: string | number | null | undefined) => {
@@ -117,8 +118,8 @@ function CartSheet({
   const onCloseRef = useRef(onClose);
   useEffect(() => { dirtyRef.current = dirty; onCloseRef.current = onClose; });
 
-  const requestClose = useCallback(() => {
-    if (dirtyRef.current && !window.confirm('You have unsaved changes to this invoice. Discard them?')) return;
+  const requestClose = useCallback(async () => {
+    if (dirtyRef.current && !(await confirmDialog({ title: 'Discard changes?', message: 'You have unsaved changes to this invoice.', confirmText: 'Discard', tone: 'danger' }))) return;
     onCloseRef.current();
   }, []);
 

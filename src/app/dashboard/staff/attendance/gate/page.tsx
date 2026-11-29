@@ -8,6 +8,7 @@ import {
   AlertCircle, AlertTriangle, Loader2, UserCircle,
   ArrowRightCircle, LogIn, LogOut, Info, Clock
 } from 'lucide-react';
+import { alertDialog } from '@/components/ui/ConfirmDialog';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 function extractError(err: any): string {
@@ -353,7 +354,7 @@ export default function GateAttendanceDashboard() {
 
   const handleManualSubmit = async () => {
     if (!selectedPerson) return;
-    if (!manualReason.trim()) { alert('Please provide a reason for manual entry.'); return; }
+    if (!manualReason.trim()) { alertDialog({ title: 'Reason needed', message: 'Please give a reason for the manual entry.' }); return; }
 
     setIsSubmittingManual(true);
     try {

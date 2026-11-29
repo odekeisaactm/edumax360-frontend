@@ -16,6 +16,7 @@ import {
   FileQuestion, FlaskConical, Trash2, Square, CheckSquare,
   Settings, Edit3, Info,
 } from 'lucide-react';
+import { alertDialog } from '@/components/ui/ConfirmDialog';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -296,7 +297,7 @@ function CopyScheduleModal({ open, sourceSchedule, onClose, onComplete }: {
       });
       onComplete();
     } catch (err) {
-      alert(extractError(err));
+      alertDialog({ title: 'Something went wrong', message: extractError(err), tone: 'danger' });
     } finally {
       setLoading(false);
     }

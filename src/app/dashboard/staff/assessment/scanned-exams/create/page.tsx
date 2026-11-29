@@ -18,6 +18,7 @@ import {
   BookOpen,
   CheckCircle2,
 } from 'lucide-react';
+import { alertDialog } from '@/components/ui/ConfirmDialog';
 
 // ─── Style constants ─────────────────────────────────────────────────────────
 
@@ -81,7 +82,7 @@ export default function CreateScannedExamPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.classes.length === 0 || formData.subjects.length === 0) {
-        alert('Please select at least one class and one subject');
+        alertDialog({ title: 'Choose a class and subject', message: 'Please select at least one class and one subject.' });
         return;
     }
 
@@ -92,7 +93,7 @@ export default function CreateScannedExamPage() {
       await scannedExamsAPI.createSchedules(res.id);
       router.push(`/dashboard/staff/assessment/scanned-exams/${res.id}`);
     } catch (err) {
-      alert('Failed to create exam');
+      alertDialog({ title: 'Could not create the exam', message: 'Please try again.', tone: 'danger' });
     } finally {
       setSaving(false);
     }

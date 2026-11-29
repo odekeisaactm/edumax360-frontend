@@ -7,6 +7,7 @@ import {
   Wallet, X, Loader2, AlertCircle, RefreshCw, Eye, CheckCircle, Clock,
   ArrowUpCircle, XCircle, FileText, ExternalLink, PlusCircle, FilterX, Printer, UtensilsCrossed
 } from 'lucide-react';
+import { alertDialog } from '@/components/ui/ConfirmDialog';
 
 // ─── Helpers & Types ──────────────────────────────────────────────────────────
 const PAGE_SIZE = 20;
@@ -65,7 +66,7 @@ function triggerPrintReceipt(item: any, schoolName?: string) {
   const personName = toTitleCase(person?.full_name || `${person?.first_name || ''} ${person?.last_name || ''}`.trim());
   const regNo = person?.registration_number;
   const win = window.open('', '_blank');
-  if (!win) { alert('Please allow pop-ups to print receipts.'); return; }
+  if (!win) { alertDialog({ title: 'Pop-ups are blocked', message: 'Please allow pop-ups for this site to print receipts.' }); return; }
 
   const html = `<!DOCTYPE html>
 <html>

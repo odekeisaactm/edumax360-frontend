@@ -35,6 +35,7 @@ import RichEditor from '@/components/assessment/rich/RichEditor';
 import RichContent from '@/components/assessment/rich/RichContent';
 import MathTextInput from '@/components/assessment/rich/MathTextInput';
 import { hasRichContent } from '@/components/assessment/rich/richText';
+import { alertDialog } from '@/components/ui/ConfirmDialog';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 let _toastId = 0;
@@ -287,7 +288,7 @@ function BulkUploadModal({ open, bank, onClose, onUploadComplete }: {
     try {
       await questionBanksAPI.downloadBulkErrorReport(uploadStatus.id);
     } catch (err: any) {
-      alert('Failed to download error report: ' + extractError(err));
+      alertDialog({ title: 'Could not download the error report', message: extractError(err), tone: 'danger' });
     } finally {
       setErrorReportLoading(false);
     }

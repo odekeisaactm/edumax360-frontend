@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { utilitiesAPI, studentsAPI } from '@/lib/api';
 import { Student, Utility } from '@/lib/types';
 import { Package, Check, X, Loader2, ToggleLeft, ToggleRight, Grid3x3 } from 'lucide-react';
+import { alertDialog } from '@/components/ui/ConfirmDialog';
 
 interface Props {
   student: Student;
@@ -62,7 +63,7 @@ export default function UtilitiesTab({ student, refreshStudent }: Props) {
       refreshStudent();
     } catch (err) {
       console.error(err);
-      alert('Failed to update services');
+      alertDialog({ title: 'Could not update services', message: 'Please try again.', tone: 'danger' });
       // Revert on error
       loadData();
     } finally {

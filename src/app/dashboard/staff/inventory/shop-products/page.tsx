@@ -8,6 +8,7 @@
  * and the online store only show a shop's own products.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { useAuth } from '@/context/AuthContext';
 import { inventoryLocationAPI, inventoryCategoryAPI, inventoryItemAPI } from '@/lib/api';
 import { storeProductAPI, naira } from '@/lib/store.service';
@@ -23,6 +24,7 @@ export default function ShopProductsPage() {
   const { user, hasPermission } = useAuth();
   const canEdit = !!user?.is_superuser || hasPermission('inventory.add_inventoryitemmodel');
 
+  const [confirm, confirmDialog] = useConfirm();
   const [locations, setLocations] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [locId, setLocId] = useState<number | null>(null);
@@ -98,13 +100,20 @@ export default function ShopProductsPage() {
   };
 
   const remove = async (r: Row) => {
-    if (!locId || !window.confirm(`Remove ${r.name} from ${loc?.name}?`)) return;
+    if (!locId) return;
+    const ok = await confirm({
+      title: 'Remove from shop?',
+      message: `${r.name} will no longer be sold at ${loc?.name ?? 'this shop'} (till or online). You can add it back any time.`,
+      confirmText: 'Remove', tone: 'danger',
+    });
+    if (!ok) return;
     try { await storeProductAPI.removeFromShop(locId, r.item_id); say('ok', `${r.name} removed`); load(); }
     catch (e) { say('err', errText(e)); }
   };
 
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-6 pb-16">
+      {confirmDialog}
       {toast && (
         <div className={`fixed top-4 right-4 z-[120] flex items-start gap-2 px-4 py-3 rounded-xl shadow-lg border max-w-sm text-sm ${toast.type === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}`}>
           {toast.type === 'ok' ? <CheckCircle2 className="h-4 w-4 mt-0.5" /> : <AlertCircle className="h-4 w-4 mt-0.5" />} {toast.text}

@@ -25,6 +25,7 @@ import {
   Zap,
 } from 'lucide-react';
 import RichContent from '@/components/assessment/rich/RichContent';
+import { alertDialog } from '@/components/ui/ConfirmDialog';
 
 // ─── Style constants ─────────────────────────────────────────────────────────
 
@@ -126,7 +127,7 @@ export default function ScannedSchedulePage() {
       setPollingQuestions(true);
       fetchSchedule();
     } catch (err) {
-      alert('Failed to upload question file');
+      alertDialog({ title: 'Upload failed', message: 'The question file could not be uploaded. Please try again.', tone: 'danger' });
     } finally {
       setUploadingQuestions(false);
     }
@@ -137,7 +138,7 @@ export default function ScannedSchedulePage() {
         await scannedExamsAPI.confirmQuestions(scheduleId);
         fetchSchedule();
     } catch (e) {
-        alert('Failed to confirm questions');
+        alertDialog({ title: 'Could not confirm the questions', message: 'Please try again.', tone: 'danger' });
     }
   };
 
@@ -152,10 +153,10 @@ export default function ScannedSchedulePage() {
     setExecutingMarking(true);
     try {
         await scannedExamsAPI.publishMarking(scheduleId, true);
-        alert('AI Marking has been initiated for all ready submissions.');
+        alertDialog({ title: 'AI marking started', message: 'Marking has started for all submissions that are ready.', tone: 'success' });
         fetchSchedule();
     } catch (e) {
-        alert('Failed to start marking');
+        alertDialog({ title: 'Could not start marking', message: 'Please try again.', tone: 'danger' });
     } finally {
         setExecutingMarking(false);
     }

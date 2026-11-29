@@ -12,6 +12,7 @@ import {
   Upload, Smartphone, Monitor, Loader2, Check, Trash2, Star, AlertTriangle, Link2, Download, X, PackageCheck,
 } from 'lucide-react';
 import { formatBytes } from '@/components/assessment/CbtAppDownloadCard';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 interface Release {
   id: number;
@@ -106,7 +107,7 @@ export default function CbtAppReleasesPage() {
   };
 
   const remove = async (r: Release) => {
-    if (!window.confirm(`Delete ${r.platform_display} ${r.version}? Parents will no longer see it.`)) return;
+    if (!(await confirmDialog({ title: `Delete ${r.platform_display} ${r.version}?`, message: 'Parents will no longer see this release.', confirmText: 'Delete', tone: 'danger' }))) return;
     setBusyId(r.id);
     try { await api.delete(`/api/assessment/cbt-app-releases/${r.id}/`); load(); }
     catch (err) { setError(errorText(err, 'Could not delete the release.')); }

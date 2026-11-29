@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import InvoiceCartModal from '@/components/fee/InvoiceCartModal';
 import { academicCalendarAPI } from '@/lib/api';
+import { confirmDialog, alertDialog } from '@/components/ui/ConfirmDialog';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -848,28 +849,28 @@ export default function StudentFinancialDashboardPage() {
   };
 
   const handleDeleteInvoice = async (id: number) => {
-    if (!window.confirm('Are you sure you want to delete this invoice? This cannot be undone.')) return;
+    if (!(await confirmDialog({ title: 'Delete this invoice?', message: 'This cannot be undone.', confirmText: 'Delete', tone: 'danger' }))) return;
     setActionLoading(true);
     try {
       await feeAPI.deleteInvoice(id);
       showSuccess('Invoice deleted');
       load();
     } catch (e: any) {
-      alert(e.response?.data?.detail || 'Failed to delete invoice');
+      alertDialog({ title: 'Could not delete the invoice', message: e.response?.data?.detail || 'Please try again.', tone: 'danger' });
     } finally {
       setActionLoading(false);
     }
   };
 
   const handleDeleteItem = async (id: number) => {
-    if (!window.confirm('Remove this item from the invoice?')) return;
+    if (!(await confirmDialog({ title: 'Remove this item?', message: 'It will be removed from the invoice.', confirmText: 'Remove', tone: 'danger' }))) return;
     setActionLoading(true);
     try {
       await feeAPI.deleteInvoiceItem(id);
       showSuccess('Item removed');
       load();
     } catch (e: any) {
-      alert(e.response?.data?.detail || 'Failed to remove item');
+      alertDialog({ title: 'Could not remove the item', message: e.response?.data?.detail || 'Please try again.', tone: 'danger' });
     } finally {
       setActionLoading(false);
     }
