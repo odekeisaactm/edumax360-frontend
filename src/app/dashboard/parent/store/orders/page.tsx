@@ -96,13 +96,20 @@ function OrdersContent() {
     }
   };
 
-  const cancel = async (o: StoreOrder) => {
-    if (!window.confirm(`Cancel order ${o.reference}?`)) return;
+  // Cancel asks in a proper dialog (not the browser's plain confirm box).
+  const [toCancel, setToCancel] = useState<StoreOrder | null>(null);
+  const cancel = (o: StoreOrder) => setToCancel(o);
+  const confirmCancel = async () => {
+    const o = toCancel;
+    if (!o) return;
     setBusyId(o.id);
     try {
       await storeAPI.cancel(o.id);
+      setToCancel(null);
+      setNotice({ type: 'ok', text: `Order ${o.reference} cancelled.` });
       load(true);
     } catch (e) {
+      setToCancel(null);
       setNotice({ type: 'err', text: errText(e) });
     } finally {
       setBusyId(null);
@@ -111,6 +118,33 @@ function OrdersContent() {
 
   return (
     <div className="max-w-4xl mx-auto px-3 sm:px-6 pb-16">
+      {toCancel && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+          onClick={() => busyId === null && setToCancel(null)}>
+          <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="p-6 text-center">
+              <div className="w-14 h-14 mx-auto rounded-full bg-rose-50 flex items-center justify-center mb-3">
+                <XCircle className="h-7 w-7 text-rose-500" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900">Cancel this order?</h3>
+              <p className="text-sm text-slate-500 mt-1">
+                Order <span className="font-semibold text-slate-700">{toCancel.reference}</span> ({naira(toCancel.total_amount)}) has not been paid.
+                Cancelling removes it; you can order again any time.
+              </p>
+            </div>
+            <div className="flex gap-2 p-4 bg-slate-50 border-t border-slate-100">
+              <button onClick={() => setToCancel(null)} disabled={busyId !== null}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+                Keep order
+              </button>
+              <button onClick={confirmCancel} disabled={busyId !== null}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold disabled:opacity-60 flex items-center justify-center gap-2">
+                {busyId !== null && <Loader2 className="h-4 w-4 animate-spin" />} Cancel order
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="flex items-center justify-between gap-3 py-4 sm:py-6">
         <div className="flex items-center gap-3">
           <Link href="/dashboard/parent/store" className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /></Link>
