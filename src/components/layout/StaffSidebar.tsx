@@ -1082,6 +1082,14 @@ export function StaffSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: ()
               current: isCurrentPath('/dashboard/staff/inventory/sales'),
               requiredPermissions: ['inventory.add_inventorysalemodel'],
             },
+            {
+              name: 'Online Orders',
+              href: '/dashboard/staff/inventory/online-orders',
+              icon: <PackageCheck className="h-4 w-4" />,
+              current: isCurrentPath('/dashboard/staff/inventory/online-orders'),
+              moduleCode: 'online_store',
+              requiredPermissions: ['inventory.manage_store_orders', 'inventory.add_inventorysalemodel'],
+            },
           ],
         },
         {
@@ -1115,6 +1123,13 @@ export function StaffSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: ()
               href: '/dashboard/staff/inventory/locations',
               icon: <MapPin className="h-4 w-4" />,
               current: isCurrentPath('/dashboard/staff/inventory/locations'),
+              requiredPermissions: ['inventory.view_inventoryitemmodel'],
+            },
+            {
+              name: 'Shop Products',
+              href: '/dashboard/staff/inventory/shop-products',
+              icon: <Store className="h-4 w-4" />,
+              current: isCurrentPath('/dashboard/staff/inventory/shop-products'),
               requiredPermissions: ['inventory.view_inventoryitemmodel'],
             },
           ],

@@ -111,6 +111,10 @@ const templateComponents: Record<string, any> = {
     loading: () => <div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" />Loading template...</div>,
     ssr: false,
   }),
+  'score_4_detailed': nextDynamic(() => import('@/components/result/templates/score/4_detailed/preview'), {
+    loading: () => <div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" />Loading template...</div>,
+    ssr: false,
+  }),
   'text_1_default': nextDynamic(() => import('@/components/result/templates/text/1_default/preview'), {
     loading: () => <div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" />Loading template...</div>,
     ssr: false,

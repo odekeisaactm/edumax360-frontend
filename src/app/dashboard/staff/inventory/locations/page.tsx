@@ -94,6 +94,8 @@ interface LocationFormValues {
   code: string;
   location_type: InventoryLocationType;
   is_active: boolean;
+  /** Online store: physical only / online only / both (shops only) */
+  sales_channel: 'physical' | 'online' | 'both';
 }
 
 // ─── Location Form Modal ───────────────────────────────────────────────────────
@@ -110,8 +112,9 @@ function LocationModal({ editing, isSaving, onSave, onClose }: {
           code: editing.code,
           location_type: editing.location_type,
           is_active: editing.is_active,
+          sales_channel: ((editing as any).sales_channel || 'physical'),
         }
-      : { name: '', code: '', location_type: 'store', is_active: true }
+      : { name: '', code: '', location_type: 'store', is_active: true, sales_channel: 'physical' }
   );
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -184,6 +187,20 @@ function LocationModal({ editing, isSaving, onSave, onClose }: {
               </select>
               <p className="text-xs text-slate-400 mt-1">Stock is only live-tracked for Shops and Stores.</p>
             </div>
+
+            {/* Online store channel (shops only) */}
+            {form.location_type === 'shop' && (
+              <div className="sm:col-span-2">
+                <label className={labelCls}>Sells</label>
+                <select value={form.sales_channel} onChange={e => set('sales_channel', e.target.value as LocationFormValues['sales_channel'])}
+                  className={inputCls}>
+                  <option value="physical">In person only (point of sale)</option>
+                  <option value="online">Online only (parents order, collect here)</option>
+                  <option value="both">In person &amp; online</option>
+                </select>
+                <p className="text-xs text-slate-400 mt-1">Online shops appear in the parent store (Online Store module), and orders are collected here.</p>
+              </div>
+            )}
           </div>
 
           {/* Active toggle */}

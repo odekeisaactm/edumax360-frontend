@@ -199,11 +199,29 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const getUserFullName = (): string => user ? `${user.first_name} ${user.last_name}`.trim() : '';
   const getUserDisplayName = (): string => user ? (user.first_name || user.username) : '';
 
-  // ── Auto-refresh permissions every 24 hours ───────────────────────────────
+  // ── Keep permissions and modules current ──────────────────────────────────
+  // Re-read on load, every 5 minutes, and when the tab comes back into view
+  // (at most once a minute), so a permission or module change applies within
+  // minutes without logging out.
   useEffect(() => {
     if (!token) return;
-    const interval = setInterval(refreshPermissions, 24 * 60 * 60 * 1000);
-    return () => clearInterval(interval);
+    let last = 0;
+    const refresh = () => {
+      if (Date.now() - last < 60 * 1000) return;
+      last = Date.now();
+      refreshPermissions();
+    };
+    refresh();
+    const interval = setInterval(refresh, 5 * 60 * 1000);
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   // ── Auto-logout when token expires ───────────────────────────────────────

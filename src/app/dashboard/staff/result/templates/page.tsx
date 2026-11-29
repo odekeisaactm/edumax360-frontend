@@ -18,6 +18,7 @@ import {
 import DefaultScoreTemplate    from '@/components/result/templates/score/1_default/preview';
 import ModernScoreTemplate     from '@/components/result/templates/score/2_modern/preview';
 import MinimalScoreTemplate    from '@/components/result/templates/score/3_minimal/preview';
+import DetailedScoreTemplate   from '@/components/result/templates/score/4_detailed/preview';
 import DefaultTextTemplate     from '@/components/result/templates/text/1_default/preview';
 import ModernTextTemplate      from '@/components/result/templates/text/2_modern/preview';
 import MinimalTextTemplate     from '@/components/result/templates/text/3_minimal/preview';
@@ -30,6 +31,7 @@ const TEMPLATE_COMPONENTS: Record<string, React.FC<any>> = {
   score_1_default:    DefaultScoreTemplate,
   score_2_modern:     ModernScoreTemplate,
   score_3_minimal:    MinimalScoreTemplate,
+  score_4_detailed:   DetailedScoreTemplate,
   text_1_default:     DefaultTextTemplate,
   text_2_modern:      ModernTextTemplate,
   text_3_minimal:     MinimalTextTemplate,

@@ -269,10 +269,10 @@ export default function POSPage() {
       if (Array.isArray(data) && data.length > 0 && data.some((d: any) => d.location_quantity != null)) {
         setTopItems(data);
       } else {
-        inventoryItemAPI.list({ page_size: 10, is_active: true, location: activeShop.id }).then(r => setTopItems(r?.results || []));
+        inventoryItemAPI.list({ page_size: 10, is_active: true, location: activeShop.id, assigned_only: true } as any).then(r => setTopItems(r?.results || []));
       }
     }).catch(() => {
-      inventoryItemAPI.list({ page_size: 10, is_active: true, location: activeShop.id }).then(r => setTopItems(r?.results || []));
+      inventoryItemAPI.list({ page_size: 10, is_active: true, location: activeShop.id, assigned_only: true } as any).then(r => setTopItems(r?.results || []));
     });
   }, [activeShop]);
 
@@ -327,7 +327,7 @@ export default function POSPage() {
     setIsSearchingItems(true);
     const timer = setTimeout(async () => {
       try {
-        const res = await inventoryItemAPI.list({ search: itemSearch, page_size: 10, is_active: true, location: activeShop?.id });
+        const res = await inventoryItemAPI.list({ search: itemSearch, page_size: 10, is_active: true, location: activeShop?.id, assigned_only: true } as any);
         setItemResults(res?.results || []);
         setShowItemResults(true);
       } catch (err) {} finally { setIsSearchingItems(false); }
@@ -383,7 +383,7 @@ export default function POSPage() {
 
   const handleBarcodeScan = async (barcode: string) => {
     try {
-      const res = await inventoryItemAPI.list({ search: barcode, page_size: 5, location: activeShop?.id });
+      const res = await inventoryItemAPI.list({ search: barcode, page_size: 5, location: activeShop?.id, assigned_only: true } as any);
       const foundItems: InventoryItemList[] = res?.results || [];
       const exactMatch = foundItems.find((i: InventoryItemList) => i.barcode === barcode);
       if (exactMatch) {

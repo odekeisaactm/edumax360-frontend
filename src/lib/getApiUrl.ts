@@ -9,24 +9,24 @@ const EXEMPTIONS: Record<string, string> = {
 
 let _cachedApiUrl: string | null = null;
 
+/**
+ * The API address for a site hostname (e.g. "icsportal.com.ng" ->
+ * "https://api.icsportal.com.ng"). Shared by the browser and the server
+ * (the server uses it to fetch each school's name and logo for the tab).
+ */
+export function apiUrlForHost(rawHost: string): string {
+  // Strip port and www. prefix before building API url
+  const hostname = rawHost.split(':')[0].replace(/^www\./, '').toLowerCase();
+
+  if (hostname.endsWith('.vercel.app')) return 'https://api.demo.edumax360.balablutech.com';
+  if (hostname in EXEMPTIONS) return EXEMPTIONS[hostname];
+  return `https://api.${hostname}`;
+}
+
 export function getApiUrl(): string {
   if (_cachedApiUrl) return _cachedApiUrl;
   if (typeof window === 'undefined') return '';
-
-  // Strip www. prefix before building API url
-  const hostname = window.location.hostname.replace(/^www\./, '');
-
-  if (hostname.endsWith('.vercel.app')) {
-    _cachedApiUrl = 'https://api.demo.edumax360.balablutech.com';
-    return _cachedApiUrl;
-  }
-
-  if (hostname in EXEMPTIONS) {
-    _cachedApiUrl = EXEMPTIONS[hostname];
-    return _cachedApiUrl;
-  }
-
-  _cachedApiUrl = `https://api.${hostname}`;
+  _cachedApiUrl = apiUrlForHost(window.location.hostname);
   return _cachedApiUrl;
 }
 

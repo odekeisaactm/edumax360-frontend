@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { saleAPI, inventorySettingAPI, schoolInfoAPI } from '@/lib/api';
+import { saleAPI, inventorySettingAPI, schoolInfoAPI, inventoryLocationAPI, shopAccessAPI } from '@/lib/api';
 import { Sale, InventorySetting } from '@/lib/types';
 import * as XLSX from 'xlsx';
 import {
@@ -236,6 +236,10 @@ export default function SalesIndexPage() {
   const [customerTypeFilter, setCustomerTypeFilter] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  // Shop filter. Staff assigned to one shop start on their shop.
+  const [shopFilter, setShopFilter] = useState('');
+  const [shops, setShops] = useState<{ id: number; name: string }[]>([]);
+  const [methodFilter, setMethodFilter] = useState('');
 
   const [refundingSale, setRefundingSale] = useState<Sale | null>(null);
   const [isRefunding, setIsRefunding] = useState(false);
@@ -259,6 +263,11 @@ export default function SalesIndexPage() {
   useEffect(() => {
     inventorySettingAPI.get().then(setSettings).catch(() => {});
     schoolInfoAPI.get().then(setSchoolInfo).catch(() => {});
+    inventoryLocationAPI.list().then((r: any) => {
+      const list = (Array.isArray(r) ? r : r?.results ?? []).filter((l: any) => l.location_type === 'shop');
+      setShops(list.map((l: any) => ({ id: l.id, name: l.name })));
+    }).catch(() => {});
+    shopAccessAPI.myAccess().then(a => { if (a?.shop) setShopFilter(String(a.shop)); }).catch(() => {});
   }, []);
 
   const fetchData = useCallback(async (pg = 1) => {
@@ -270,6 +279,8 @@ export default function SalesIndexPage() {
       if (customerTypeFilter) params.customer_type = customerTypeFilter;
       if (dateFrom) params.date_from = dateFrom;
       if (dateTo) params.date_to = dateTo;
+      if (shopFilter) params.location = shopFilter;
+      if (methodFilter) params.payment_method = methodFilter;
 
       const data = await saleAPI.list(params);
 
@@ -293,7 +304,7 @@ export default function SalesIndexPage() {
     } catch (err) {
       setPageError(extractError(err));
     } finally { setLoading(false); }
-  }, [search, statusFilter, customerTypeFilter, dateFrom, dateTo]);
+  }, [search, statusFilter, customerTypeFilter, dateFrom, dateTo, shopFilter, methodFilter]);
 
   // Debounce filter changes
   useEffect(() => {
@@ -305,7 +316,7 @@ export default function SalesIndexPage() {
     }, 400);
     return () => { if (searchDebounce.current) clearTimeout(searchDebounce.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, statusFilter, customerTypeFilter, dateFrom, dateTo]);
+  }, [search, statusFilter, customerTypeFilter, dateFrom, dateTo, shopFilter, methodFilter]);
 
   // Initial Load
   useEffect(() => {
@@ -508,6 +519,24 @@ export default function SalesIndexPage() {
             <option value="student">Student</option>
             <option value="staff">Staff</option>
             <option value="walkin">Walk-in</option>
+          </select>
+
+          {shops.length > 1 && (
+            <select value={shopFilter} onChange={e => setShopFilter(e.target.value)}
+              className="px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+              <option value="">All Shops</option>
+              {shops.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          )}
+
+          <select value={methodFilter} onChange={e => setMethodFilter(e.target.value)}
+            className="px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+            <option value="">All Payments</option>
+            <option value="cash">Cash</option>
+            <option value="pos">POS</option>
+            <option value="student_wallet">Student Wallet</option>
+            <option value="staff_wallet">Staff Wallet</option>
+            <option value="online">Online Store</option>
           </select>
 
           <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}

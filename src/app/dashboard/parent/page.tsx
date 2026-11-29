@@ -267,7 +267,7 @@ export default function ParentDashboard() {
           icon={BookOpen}
           gradient="bg-gradient-to-br from-blue-500 to-indigo-600"
           linkText="View ward profile"
-          linkHref="/dashboard/parent/ward-profile"
+          linkHref="/dashboard/parent/wards"
           delay="120ms"
         />
       </div>

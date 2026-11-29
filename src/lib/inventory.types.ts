@@ -34,6 +34,8 @@ export interface InventoryLocation {
   code: string;
   location_type: InventoryLocationType;
   is_active: boolean;
+  /** Online store channel (shops): physical only / online only / both */
+  sales_channel?: 'physical' | 'online' | 'both';
   created_at: string;
   updated_at: string;
 }
@@ -338,6 +340,11 @@ export interface InventorySetting {
   max_refund_grace_period_hours: number | null;
   default_sale_redirect: SaleRedirectTarget;
   auto_print_receipt: boolean;
+  // Online store
+  online_out_of_stock?: 'hide' | 'show' | 'preorder';
+  online_order_expiry_minutes?: number;
+  online_store_notice?: string | null;
+  online_allow_wallet?: boolean;
   updated_at: string;
   updated_by?: number | null;
   updated_by_name?: string | null;

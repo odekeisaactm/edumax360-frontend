@@ -3,11 +3,12 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { feeAPI, studentsAPI, academicCalendarAPI } from '@/lib/api';
+import { feeAPI, studentsAPI, academicCalendarAPI, academicAPI } from '@/lib/api';
 import WaiverCopyWizard from '@/components/fee/WaiverCopy';
+import WaiverCopyHistory from '@/components/fee/WaiverCopyHistory';
 import {
   Award, Clock, CheckCircle2, XCircle, Eye, X, Loader2, RotateCcw, Edit3,
-  AlertCircle, Search, Check, Plus, GraduationCap, ArrowLeft, ExternalLink, Copy
+  AlertCircle, Search, Check, Plus, GraduationCap, ArrowLeft, ExternalLink, Copy, History
 } from 'lucide-react';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
@@ -188,6 +189,8 @@ function WaiversContent() {
   const { hasPermission, user } = useAuth();
 
   const canManageWaivers = user?.is_superuser || hasPermission('fee_management.manage_fees');
+  // Bulk copy creates approved waivers, so it is an approver's tool
+  const canApproveWaivers = user?.is_superuser || hasPermission('fee_management.approve_fee_waiver');
 
   const deepLinkStudentId = searchParams.get('student_id');
   const returnTo = searchParams.get('return_to');
@@ -203,6 +206,15 @@ function WaiversContent() {
   const [statusFilter, setStatusFilter] = useState('');
   const [sessionFilter, setSessionFilter] = useState('');
   const [periodFilter, setPeriodFilter] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const [searchDebounced, setSearchDebounced] = useState('');
+  const [classFilter, setClassFilter] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');      // '' | manual | copied
+  const [batchFilter, setBatchFilter] = useState('');        // a copy batch id
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [classes, setClasses] = useState<any[]>([]);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   // Pagination (Fixed at 20 items per page)
   const [currentPage, setCurrentPage] = useState(1);
@@ -330,6 +342,12 @@ function WaiversContent() {
       if (statusFilter) params.status = statusFilter;
       if (sessionFilter) params.session = sessionFilter;
       if (periodFilter) params.period = periodFilter;
+      if (searchDebounced) params.search = searchDebounced;
+      if (classFilter) params.student_class = classFilter;
+      if (sourceFilter) params.source = sourceFilter;
+      if (batchFilter) params.copy_batch = batchFilter;
+      if (dateFrom) params.date_from = dateFrom;
+      if (dateTo) params.date_to = dateTo;
 
       const listRes = await feeAPI.getWaivers(params);
 
@@ -365,14 +383,33 @@ function WaiversContent() {
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [statusFilter, sessionFilter, periodFilter, currentPage, pageSize]);
+  }, [statusFilter, sessionFilter, periodFilter, searchDebounced, classFilter, sourceFilter, batchFilter,
+      dateFrom, dateTo, currentPage, pageSize]);
 
   useEffect(() => {
     const timer = setTimeout(() => { fetchWaiversAndStats(); }, 200);
     return () => clearTimeout(timer);
   }, [fetchWaiversAndStats]);
 
-  useEffect(() => { setCurrentPage(1); }, [statusFilter, sessionFilter, periodFilter]);
+  useEffect(() => { setCurrentPage(1); },
+    [statusFilter, sessionFilter, periodFilter, searchDebounced, classFilter, sourceFilter, batchFilter, dateFrom, dateTo]);
+
+  // Debounce the search box
+  useEffect(() => {
+    const t = setTimeout(() => setSearchDebounced(searchText.trim()), 350);
+    return () => clearTimeout(t);
+  }, [searchText]);
+
+  // Classes for the class filter
+  useEffect(() => {
+    academicAPI.listClasses().then(c => setClasses(Array.isArray(c) ? c : [])).catch(() => setClasses([]));
+  }, []);
+
+  const filtersActive = !!(searchText || classFilter || sourceFilter || batchFilter || dateFrom || dateTo || statusFilter);
+  const clearFilters = () => {
+    setSearchText(''); setClassFilter(''); setSourceFilter(''); setBatchFilter('');
+    setDateFrom(''); setDateTo(''); setStatusFilter('');
+  };
 
   const loadWaivableItemsFor = useCallback(async (student: any) => {
     setSelectedStudent(student);
@@ -717,12 +754,21 @@ function WaiversContent() {
         {canManageWaivers && (
           <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <button
-              onClick={() => setIsCopyWizardOpen(true)}
+              onClick={() => setIsHistoryOpen(true)}
               className="flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-sm text-sm w-full sm:w-auto whitespace-nowrap"
             >
-              <Copy className="h-4 w-4" />
-              Bulk Copy
+              <History className="h-4 w-4" />
+              Copy History
             </button>
+            {canApproveWaivers && (
+              <button
+                onClick={() => setIsCopyWizardOpen(true)}
+                className="flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-sm text-sm w-full sm:w-auto whitespace-nowrap"
+              >
+                <Copy className="h-4 w-4" />
+                Bulk Copy
+              </button>
+            )}
             <button
               onClick={() => setIsNewWaiverOpen(true)}
               className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold transition-colors shadow-md shadow-emerald-200 text-sm w-full sm:w-auto whitespace-nowrap"
@@ -802,6 +848,54 @@ function WaiversContent() {
           <option value="reversed">Reversed</option>
         </select>
       </div>
+      <div className="flex flex-col md:flex-row flex-wrap gap-3 -mt-3 mb-6">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="Search student / parent name, admission no. or reference"
+            className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2.5 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+          {searchText && (
+            <button onClick={() => setSearchText('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        <select
+          value={classFilter}
+          onChange={(e) => setClassFilter(e.target.value)}
+          className="w-full md:w-auto bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500"
+        >
+          <option value="">All Classes</option>
+          {classes.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <select
+          value={batchFilter ? `batch:${batchFilter}` : sourceFilter}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v.startsWith('batch:')) { setBatchFilter(v.slice(6)); setSourceFilter(''); }
+            else { setBatchFilter(''); setSourceFilter(v); }
+          }}
+          className="w-full md:w-auto bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500"
+        >
+          <option value="">Manual &amp; Copied</option>
+          <option value="manual">Manual only</option>
+          <option value="copied">Copied only</option>
+          {batchFilter && <option value={`batch:${batchFilter}`}>Copy batch #{batchFilter}</option>}
+        </select>
+        <div className="flex items-center gap-2">
+          <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} title="Requested from"
+            className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500" />
+          <span className="text-xs text-slate-400">to</span>
+          <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} title="Requested to"
+            className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        {filtersActive && (
+          <button onClick={clearFilters} className="text-sm font-semibold text-emerald-700 hover:underline px-2">Clear filters</button>
+        )}
+      </div>
 
       {/* TABLE */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
@@ -873,7 +967,7 @@ function WaiversContent() {
 
                       <td className="px-3 sm:px-5 py-3 sm:py-4 text-right">
                         <div className="flex items-center justify-end gap-1 sm:gap-1.5">
-                          {isPending && canManageWaivers && (
+                          {isPending && canApproveWaivers && (
                             <>
                               <button onClick={() => setApproveModal({ open: true, item: group })} className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors" title="Approve">
                                 <CheckCircle2 className="w-4 h-4" />
@@ -1177,7 +1271,7 @@ function WaiversContent() {
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Items Waived ({selectedGroup.items.length})</h4>
 
-                  {canManageWaivers && selectedGroup.status !== 'reversed' && !isEditingWaiver && (
+                  {canApproveWaivers && selectedGroup.status !== 'reversed' && !isEditingWaiver && (
                     <button
                       onClick={handleStartEditing}
                       className="text-[10px] font-bold text-blue-600 hover:text-blue-800 uppercase tracking-wide flex items-center gap-1"
@@ -1260,13 +1354,13 @@ function WaiversContent() {
                 </>
               ) : (
                 <>
-                  {selectedGroup.status === 'pending' && canManageWaivers && (
+                  {selectedGroup.status === 'pending' && canApproveWaivers && (
                     <>
                       <button disabled={actionLoading} onClick={() => setRejectModal({ open: true, item: selectedGroup })} className="px-4 py-2.5 bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5"><XCircle className="w-4 h-4" /> Reject</button>
                       <button disabled={actionLoading} onClick={() => setApproveModal({ open: true, item: selectedGroup })} className="px-4 py-2.5 bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-md shadow-emerald-200"><CheckCircle2 className="w-4 h-4" /> Approve</button>
                     </>
                   )}
-                  {selectedGroup.status === 'approved' && canManageWaivers && (
+                  {selectedGroup.status === 'approved' && canApproveWaivers && (
                     <button disabled={actionLoading} onClick={() => setReverseModal({ open: true, item: selectedGroup })} className="px-4 py-2.5 bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5">
                       <RotateCcw className="w-4 h-4" /> Reverse Waiver
                     </button>
@@ -1283,6 +1377,16 @@ function WaiversContent() {
         isOpen={isCopyWizardOpen}
         onClose={() => setIsCopyWizardOpen(false)}
         onSuccess={fetchWaiversAndStats}
+        showToast={showToast}
+      />
+
+      {/* ─── WAIVER COPY HISTORY (approve pending / undo) ──────────────── */}
+      <WaiverCopyHistory
+        isOpen={isHistoryOpen}
+        canApprove={!!canApproveWaivers}
+        onClose={() => setIsHistoryOpen(false)}
+        onChanged={fetchWaiversAndStats}
+        onViewBatch={(id) => { setBatchFilter(String(id)); setSourceFilter(''); setIsHistoryOpen(false); }}
         showToast={showToast}
       />
     </div>

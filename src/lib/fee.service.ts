@@ -565,7 +565,17 @@ export const waiverCopyAPI = {
   getStatus: async (id: number) => {
     const response = await api.get(`${FEE_API_BASE}/waiver-copy-batches/${id}/job_status/`);
     return response.data;
-  }
+  },
+  /** Approve every waiver of a copy batch that is still pending. */
+  approvePending: async (id: number): Promise<{ approved: number }> => {
+    const response = await api.post(`${FEE_API_BASE}/waiver-copy-batches/${id}/approve-pending/`);
+    return response.data;
+  },
+  /** Undo a copy: approved waivers are reversed, pending ones rejected. */
+  undo: async (id: number, reason: string): Promise<{ reversed: number; rejected: number }> => {
+    const response = await api.post(`${FEE_API_BASE}/waiver-copy-batches/${id}/undo/`, { reason });
+    return response.data;
+  },
 };
 
 // ============================================================

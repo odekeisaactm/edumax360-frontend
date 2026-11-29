@@ -7,7 +7,9 @@ import { useAuth } from '@/context/AuthContext';
 import { inventoryItemAPI, stockInAPI, stockOutAPI, stockTransferAPI } from '@/lib/api';
 import { InventoryItem, StockIn, StockOut, StockTransfer } from '@/lib/types';
 import ItemFormModal, { ItemFormValues } from '@/components/inventory/ItemFormModal';
+import OnlineStorePanel from '@/components/store/OnlineStorePanel';
 import {
+  Globe,
   ArrowLeft, Package, Edit3, AlertTriangle, Loader2,
   Tag, ScanLine, DollarSign, MapPin, Activity, ArrowDownCircle,
   ArrowUpCircle, RefreshCw, Plus, Check, LayoutGrid, History, ExternalLink,
@@ -86,7 +88,7 @@ export default function ItemDetailPage() {
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'movement'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'movement' | 'store'>('overview');
   const [typeFilter, setTypeFilter] = useState<EventType | 'all'>('all');
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
   const [timelineLoading, setTimelineLoading] = useState(false);
@@ -344,6 +346,7 @@ export default function ItemDetailPage() {
           {[
             { id: 'overview' as const, label: 'Overview', icon: LayoutGrid },
             { id: 'movement' as const, label: 'Movement', icon: History },
+            { id: 'store' as const, label: 'Online Store', icon: Globe },
           ].map(t => (
             <button key={t.id} onClick={() => setActiveTab(t.id)}
               className={`flex items-center gap-1.5 px-3 sm:px-4 py-3 text-sm font-medium border-b-2 transition-colors -mb-px ${
@@ -433,6 +436,11 @@ export default function ItemDetailPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── Online Store Tab ── */}
+      {activeTab === 'store' && (
+        <OnlineStorePanel item={item} canEdit={!!canEdit} onChanged={fetchItem} />
       )}
 
       {/* ── Movement Tab ── */}

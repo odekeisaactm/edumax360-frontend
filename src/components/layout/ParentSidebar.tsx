@@ -117,6 +117,26 @@ export function ParentSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: (
       ],
     },
     {
+      name: 'School Store',
+      href: '#',
+      icon: <ShoppingCart className="h-5 w-5" />,
+      moduleCode: 'online_store',
+      children: [
+        {
+          name: 'Shop',
+          href: '/dashboard/parent/store',
+          icon: <Store className="h-4 w-4" />,
+          current: pathname === '/dashboard/parent/store' || isCurrentPath('/dashboard/parent/store/checkout'),
+        },
+        {
+          name: 'My Orders',
+          href: '/dashboard/parent/store/orders',
+          icon: <History className="h-4 w-4" />,
+          current: isCurrentPath('/dashboard/parent/store/orders'),
+        },
+      ],
+    },
+    {
       name: 'Inventory',
       href: '#',
       icon: <Store className="h-5 w-5" />,

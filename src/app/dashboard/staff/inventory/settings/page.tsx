@@ -6,7 +6,7 @@ import { inventorySettingAPI } from '@/lib/api';
 import { InventorySetting, InventorySettingPayload, SaleRedirectTarget } from '@/lib/types';
 import {
   Settings, Edit3, ShoppingCart, Check, X, AlertCircle,
-  Percent, Wallet, Gauge, MonitorSmartphone, Loader2,
+  Percent, Wallet, Gauge, MonitorSmartphone, Loader2, Globe,
   Banknote, CreditCard, Users, UserCog, Clock, RefreshCw, Printer,
   ArrowRightCircle,
 } from 'lucide-react';
@@ -26,6 +26,10 @@ const DEFAULT_FORM: InventorySettingPayload = {
   max_refund_grace_period_hours: null,
   default_sale_redirect: 'new_sale',
   auto_print_receipt: false,
+  online_out_of_stock: 'show',
+  online_order_expiry_minutes: 30,
+  online_store_notice: '',
+  online_allow_wallet: true,
 };
 
 function settingsToForm(s: InventorySetting): InventorySettingPayload {
@@ -43,6 +47,10 @@ function settingsToForm(s: InventorySetting): InventorySettingPayload {
     max_refund_grace_period_hours: s.max_refund_grace_period_hours ?? null,
     default_sale_redirect: s.default_sale_redirect ?? 'new_sale',
     auto_print_receipt: s.auto_print_receipt ?? false,
+    online_out_of_stock: s.online_out_of_stock ?? 'show',
+    online_order_expiry_minutes: s.online_order_expiry_minutes ?? 30,
+    online_store_notice: s.online_store_notice ?? '',
+    online_allow_wallet: s.online_allow_wallet ?? true,
   };
 }
 
@@ -139,7 +147,7 @@ function SettingsModal({
   onSave: (f: InventorySettingPayload) => Promise<void>;
   onClose: () => void;
 }) {
-  const [activeTab, setActiveTab] = useState<'sales' | 'payment' | 'debt' | 'limits' | 'pos'>('sales');
+  const [activeTab, setActiveTab] = useState<'sales' | 'payment' | 'debt' | 'limits' | 'pos' | 'online'>('sales');
   const [form, setForm] = useState<InventorySettingPayload>(settingsToForm(settings));
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -183,6 +191,7 @@ function SettingsModal({
     { id: 'debt' as const, label: 'Debt & Wallet', icon: Wallet },
     { id: 'limits' as const, label: 'Limits & Refunds', icon: Gauge },
     { id: 'pos' as const, label: 'POS Behavior', icon: MonitorSmartphone },
+    { id: 'online' as const, label: 'Online Store', icon: Globe },
   ];
 
   return (
@@ -344,6 +353,33 @@ function SettingsModal({
                 </div>
                 <Toggle checked={!!form.auto_print_receipt} onChange={v => set('auto_print_receipt', v)}
                   label="Auto Print Receipt" description="Automatically print a receipt as soon as a sale completes" />
+              </div>
+            )}
+
+            {/* ── Online Store ── */}
+            {activeTab === 'online' && (
+              <div className="space-y-4">
+                <p className="text-xs text-slate-400">Parents order and pay from the parent portal / app and collect at the shop. Needs the Online Store module, a shop set to sell online, and products marked &quot;Show to parents&quot;.</p>
+                <div>
+                  <label className={labelCls}>When a product is out of stock</label>
+                  <select value={form.online_out_of_stock ?? 'show'} onChange={e => set('online_out_of_stock', e.target.value as any)} className={inputCls}>
+                    <option value="show">Show it as &quot;Out of stock&quot; (cannot be ordered)</option>
+                    <option value="hide">Hide it from the store</option>
+                    <option value="preorder">Allow pre-orders (paid now, collected when stock arrives)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelCls}>Cancel unpaid orders after (minutes)</label>
+                  <input type="number" min="5" step="1" value={form.online_order_expiry_minutes ?? 30}
+                    onChange={e => set('online_order_expiry_minutes', Math.max(5, Number(e.target.value) || 30))} className={inputCls} />
+                </div>
+                <Toggle checked={form.online_allow_wallet !== false} onChange={v => set('online_allow_wallet', v)}
+                  label="Allow paying from the canteen wallet" description="Parents can pay with the child's canteen wallet balance" />
+                <div>
+                  <label className={labelCls}>Store notice (optional)</label>
+                  <textarea rows={3} value={form.online_store_notice ?? ''} onChange={e => set('online_store_notice', e.target.value)}
+                    placeholder="e.g. Uniform orders placed before Friday are ready on Monday." className={inputCls} />
+                </div>
               </div>
             )}
 
