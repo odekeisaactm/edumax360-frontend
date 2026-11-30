@@ -40,6 +40,12 @@ interface StudentData {
   app_exits?: number;
   /** Times an invigilator reopened this submitted exam */
   reopen_count?: number;
+  /** Auto-submitted while disconnected: minutes between last contact and time up */
+  disconnected_minutes?: number | null;
+  /** Questions with an answer (auto-submitted attempts only) */
+  answered_count?: number | null;
+  /** Started inside a make-up sitting */
+  in_makeup?: boolean;
 }
 
 const PLATFORM_LABEL: Record<string, string> = { web: 'Web', windows: 'Windows', android: 'Android', ios: 'iOS' };
@@ -441,21 +447,24 @@ function ExtendModal({ open, studentName, onExtend, onClose }: {
 // ─── Reopen Modal ─────────────────────────────────────────────────────────────
 // Gives a submitted student access again (same PIN, answers kept, re-marked).
 
-function ReopenModal({ open, studentName, reopenCount, onReopen, onClose }: {
-  open: boolean; studentName: string; reopenCount: number;
-  onReopen: (reason: string, minutes: number) => Promise<void>; onClose: () => void;
+function ReopenModal({ open, studentName, reopenCount, disconnectedMinutes, onReopen, onClose }: {
+  open: boolean; studentName: string; reopenCount: number; disconnectedMinutes?: number | null;
+  onReopen: (reason: string, minutes: number, restoreLostTime: boolean) => Promise<void>; onClose: () => void;
 }) {
-  const [reason, setReason] = useState('');
+  const lost = disconnectedMinutes ?? 0;
+  const [reason, setReason] = useState(lost > 0 ? 'Network / power problem' : '');
   const [minutes, setMinutes] = useState(0);
+  // Give back the time they were disconnected (default on when we know they dropped)
+  const [restore, setRestore] = useState(lost > 0);
   const [busy, setBusy] = useState(false);
   if (!open) return null;
 
-  const presets = ['Submitted before finishing (e.g. theory)', 'Device / app problem', 'Submitted by mistake'];
+  const presets = ['Network / power problem', 'Submitted before finishing (e.g. theory)', 'Device / app problem', 'Submitted by mistake'];
 
   const handle = async () => {
     if (!reason.trim()) return;
     setBusy(true);
-    await onReopen(reason.trim(), minutes);
+    await onReopen(reason.trim(), minutes, restore);
     setBusy(false);
   };
 
@@ -494,9 +503,20 @@ function ReopenModal({ open, studentName, reopenCount, onReopen, onClose }: {
                 placeholder="Why is this exam being reopened?"
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
+            <label className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer ${restore ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}>
+              <input type="checkbox" checked={restore} onChange={e => setRestore(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-600" />
+              <span className="text-sm">
+                <span className="font-semibold text-slate-800">Restore lost time</span>
+                <span className="block text-xs text-slate-500">
+                  {lost > 0
+                    ? `Gives back the ${lost} minute${lost !== 1 ? 's' : ''} they were disconnected before their time ran out.`
+                    : 'Gives back the time between their last connection and when their time ran out.'}
+                </span>
+              </span>
+            </label>
             <div>
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-1.5">
-                Extra minutes <span className="normal-case font-normal text-slate-400">(if their time has run out)</span>
+                Extra minutes <span className="normal-case font-normal text-slate-400">{restore ? '(on top of the restored time)' : '(if their time has run out)'}</span>
               </label>
               <div className="grid grid-cols-5 gap-2">
                 {[0, 5, 10, 15, 30].map(m => (
@@ -654,6 +674,14 @@ function StudentSlideOver({ student, events, onClose, onWarn, onSubmit, onExtend
           )}
           {isSubmitted && student?.attempt_id && (
             <div className="px-6 py-4 border-t border-slate-100 flex-shrink-0 space-y-2">
+              {(student.disconnected_minutes ?? 0) > 0 && (
+                <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                  <p className="font-semibold">Lost connection {student.disconnected_minutes} min before time ran out</p>
+                  {student.answered_count != null && (
+                    <p>Answered {student.answered_count} of {student.total_questions} questions. Reopening with &quot;Restore lost time&quot; gives that time back.</p>
+                  )}
+                </div>
+              )}
               {(student.reopen_count ?? 0) > 0 && (
                 <p className="text-xs text-amber-700 text-center">Reopened {student.reopen_count}× already</p>
               )}
@@ -812,10 +840,10 @@ export default function ProctoringRoom() {
     }
   };
 
-  const handleReopen = async (reason: string, minutes: number) => {
+  const handleReopen = async (reason: string, minutes: number, restoreLostTime: boolean) => {
     if (!reopenTarget?.attempt_id) return;
     try {
-      const res = await api.post(`/api/assessment/exam-attempts/${reopenTarget.attempt_id}/reopen/`, { reason, minutes });
+      const res = await api.post(`/api/assessment/exam-attempts/${reopenTarget.attempt_id}/reopen/`, { reason, minutes, restore_lost_time: restoreLostTime });
       showToast('success', res.data?.message || `${reopenTarget.student.name} can log in again`);
       setReopenTarget(null);
       await fetchData(true);
@@ -896,6 +924,7 @@ export default function ProctoringRoom() {
         open={!!reopenTarget}
         studentName={reopenTarget?.student.name ?? ''}
         reopenCount={reopenTarget?.reopen_count ?? 0}
+        disconnectedMinutes={reopenTarget?.disconnected_minutes}
         onReopen={handleReopen}
         onClose={() => setReopenTarget(null)}
       />
@@ -1133,8 +1162,16 @@ export default function ProctoringRoom() {
                           ) : (
                             <span className="text-xs text-slate-400">
                               {student.status === 'submitted' || student.status === 'auto_submitted'
-                                ? `${student.answers_saved} answered`
+                                ? `${student.answered_count ?? student.answers_saved} answered`
                                 : '—'}
+                              {(student.disconnected_minutes ?? 0) > 0 && (
+                                <span className="ml-1.5 text-[10px] font-bold text-rose-600" title="Time ran out while the student was disconnected">
+                                  · disconnected {student.disconnected_minutes} min
+                                </span>
+                              )}
+                              {student.in_makeup && (
+                                <span className="ml-1.5 text-[10px] font-semibold text-indigo-600">· make-up</span>
+                              )}
                               {(student.reopen_count ?? 0) > 0 && (
                                 <span className="ml-1.5 text-[10px] font-semibold text-amber-700" title="Times reopened by an invigilator">
                                   · reopened {student.reopen_count}×

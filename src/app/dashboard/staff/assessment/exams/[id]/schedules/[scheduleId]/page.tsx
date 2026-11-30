@@ -19,6 +19,7 @@ import {
 import RichContent from '@/components/assessment/rich/RichContent';
 import { richToPlain } from '@/components/assessment/rich/richText';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import MakeupSittingsPanel from '@/components/assessment/MakeupSittingsPanel';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -472,6 +473,9 @@ export default function ExamScheduleDetailPage() {
   const [startDateTime,   setStartDateTime]   = useState('');
   const [durationMinutes, setDurationMinutes] = useState(120);
   const [graceMinutes,    setGraceMinutes]    = useState(0);
+  // Open all day: students may start any time until the last-entry time
+  const [openAllDay,      setOpenAllDay]      = useState(false);
+  const [entryClosesAt,   setEntryClosesAt]   = useState('');
   const [hallId,          setHallId]          = useState<number | null>(null);
   const [invigilators,    setInvigilators]    = useState<number[]>([]);
   const [savingConfig,    setSavingConfig]    = useState(false);
@@ -517,6 +521,8 @@ export default function ExamScheduleDetailPage() {
   // Once any student has started, questions / marks / counts are frozen (server enforces it too)
   const isLocked = schedule?.is_locked === true;
   const canEdit = !isPublished && !isLocked && (user?.is_superuser || hasPermission('assessment_center.can_publish_exam') || hasPermission('assessment_center.change_examschedulemodel'));
+  // Make-up sittings are added AFTER the exam (when the schedule is locked)
+  const canManageMakeup = !!(user?.is_superuser || hasPermission('assessment_center.can_publish_exam') || hasPermission('assessment_center.change_examschedulemodel'));
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -534,6 +540,14 @@ export default function ExamScheduleDetailPage() {
       if (data.start_datetime) setStartDateTime(data.start_datetime.substring(0, 16));
       setDurationMinutes(data.duration_minutes ?? 120);
       setGraceMinutes(data.grace_period_minutes ?? 0);
+      setOpenAllDay(!!(data as any).open_all_day);
+      {
+        const ec = (data as any).entry_closes_at as string | null;
+        if (ec) {
+          const d = new Date(ec); const pad = (n: number) => String(n).padStart(2, '0');
+          setEntryClosesAt(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
+        } else setEntryClosesAt('');
+      }
       setHallId(data.examination_hall ?? null);
       setInvigilators(data.invigilators || []);
       setReqObjective(data.total_objective_questions ?? 0);
@@ -614,6 +628,8 @@ export default function ExamScheduleDetailPage() {
         grace_period_minutes: graceMinutes,
         examination_hall:    hallId,
         invigilators:        invigilators,
+        open_all_day:        openAllDay,
+        entry_closes_at:     openAllDay && entryClosesAt ? new Date(entryClosesAt).toISOString() : null,
       };
       if (startDateTime) payload.start_datetime = new Date(startDateTime).toISOString();
       await examSchedulesAPI.update(scheduleId, payload);
@@ -994,7 +1010,25 @@ export default function ExamScheduleDetailPage() {
             </div>
             <div className="sm:col-span-3 lg:col-span-4">
               <label className={labelCls}>Grace Period (min)</label>
-              <input type="number" value={graceMinutes} onChange={e => setGraceMinutes(parseInt(e.target.value) || 0)} className={inputCls} disabled={!canEdit} />
+              <input type="number" value={graceMinutes} onChange={e => setGraceMinutes(parseInt(e.target.value) || 0)} className={inputCls} disabled={!canEdit || openAllDay} />
+            </div>
+            <div className="sm:col-span-6 lg:col-span-12">
+              <div className={`flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl border ${openAllDay ? 'border-violet-200 bg-violet-50/50' : 'border-slate-100'}`}>
+                <label className="flex items-start gap-3 flex-1 cursor-pointer">
+                  <input type="checkbox" checked={openAllDay} onChange={e => setOpenAllDay(e.target.checked)} disabled={!canEdit} className="mt-0.5 h-4 w-4 accent-violet-600" />
+                  <span>
+                    <span className="block text-sm font-semibold text-slate-800">Open all day</span>
+                    <span className="block text-xs text-slate-500">Students can start any time until the last-entry time. Each still gets exactly {durationMinutes} minutes from when they start.</span>
+                  </span>
+                </label>
+                {openAllDay && (
+                  <div className="sm:w-64">
+                    <label className={labelCls}>Last entry</label>
+                    <input type="datetime-local" value={entryClosesAt} onChange={e => setEntryClosesAt(e.target.value)} className={inputCls} disabled={!canEdit} />
+                    <p className="text-[11px] text-slate-400 mt-1">Leave empty for 11:59 pm on the exam day.</p>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="sm:col-span-3 lg:col-span-6">
               <label className={labelCls}>Examination Hall</label>
@@ -1028,6 +1062,10 @@ export default function ExamScheduleDetailPage() {
             </div>
           )}
         </div>
+
+        {schedule.setup_status === 'ready' && scheduleId && (
+          <MakeupSittingsPanel scheduleId={Number(scheduleId)} durationMinutes={durationMinutes} canManage={canManageMakeup} />
+        )}
 
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <SectionHeader icon={Target} title="Question Requirements" subtitle="Questions per type, how many students answer, and the exam mark" />

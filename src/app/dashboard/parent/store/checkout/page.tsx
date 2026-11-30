@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useWard, wardFirstName, wardFullName } from '@/context/WardContext';
 import { useAuth } from '@/context/AuthContext';
 import { storeAPI, naira, type StoreSettings } from '@/lib/store.service';
-import { useStoreCart } from '@/components/store/useStoreCart';
+import { useStoreCart, moveCart } from '@/components/store/useStoreCart';
 import { loadGatewayScripts, openGatewayCheckout } from '@/components/store/gateway';
 import { ArrowLeft, CreditCard, Wallet, Store, Loader2, AlertCircle, ShieldCheck, Package } from 'lucide-react';
 
@@ -21,7 +21,14 @@ function errText(e: any) {
 export default function StoreCheckoutPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { selectedWard } = useWard();
+  const { selectedWard, wards, setSelectedWard } = useWard();
+  // Ordering for the wrong child? Switch here: the cart moves with the order.
+  const switchChild = (id: number) => {
+    const next = wards.find(w => w.id === id);
+    if (!next || !selectedWard || next.id === selectedWard.id) return;
+    moveCart(selectedWard.id, next.id);
+    setSelectedWard(next);
+  };
   const cart = useStoreCart(selectedWard?.id);
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
@@ -106,9 +113,23 @@ export default function StoreCheckoutPage() {
     <div className="max-w-5xl mx-auto px-3 sm:px-6 pb-16">
       <div className="flex items-center gap-3 py-4 sm:py-6">
         <Link href="/dashboard/parent/store" className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /></Link>
-        <div>
+        <div className="flex-1 min-w-0">
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Checkout</h1>
-          <p className="text-xs sm:text-sm text-slate-500">Order for {wardFullName(selectedWard)}</p>
+          {wards.length > 1 ? (
+            <label className="mt-1 inline-flex items-center gap-2 text-xs sm:text-sm text-slate-500">
+              Ordering for
+              <select value={selectedWard.id} onChange={e => switchChild(Number(e.target.value))}
+                className="px-2.5 py-1.5 border border-indigo-200 bg-indigo-50 text-indigo-800 font-semibold rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                {wards.map(w => (
+                  <option key={w.id} value={w.id}>
+                    {wardFullName(w)}{w.current_class_name ? ` (${w.current_class_name})` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="text-xs sm:text-sm text-slate-500">Order for {wardFullName(selectedWard)}</p>
+          )}
         </div>
       </div>
 

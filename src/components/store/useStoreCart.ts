@@ -38,6 +38,19 @@ function write(wardId: number | null | undefined, lines: StoreCartLine[]) {
   window.dispatchEvent(new CustomEvent(EVENT));
 }
 
+/** Move a cart to another child (checkout "Ordering for"): lines merge into theirs. */
+export function moveCart(fromWard: number, toWard: number) {
+  if (fromWard === toWard) return;
+  const merged = read(toWard);
+  for (const line of read(fromWard)) {
+    const i = merged.findIndex(l => l.item_id === line.item_id && (l.location_id ?? null) === (line.location_id ?? null));
+    if (i >= 0) merged[i] = { ...merged[i], quantity: merged[i].quantity + line.quantity };
+    else merged.push(line);
+  }
+  write(toWard, merged);
+  write(fromWard, []);
+}
+
 export function useStoreCart(wardId?: number | null) {
   const [lines, setLines] = useState<StoreCartLine[]>([]);
 

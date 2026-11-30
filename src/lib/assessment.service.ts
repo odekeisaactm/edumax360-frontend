@@ -818,6 +818,20 @@ export const examSchedulesAPI = {
     return res.data;
   },
 
+  /** Make-up sittings of a schedule + students who never started it. */
+  makeupSittings: async (id: number): Promise<{ sittings: MakeupSitting[]; absent_students: { id: number; name: string; registration_number: string }[] }> => {
+    const res = await api.get(`/api/assessment/exam-schedules/${id}/makeup-sittings/`);
+    return res.data?.data ?? res.data;
+  },
+  addMakeupSitting: async (id: number, data: {
+    starts_at: string; entry_closes_at: string; open_to_all_absent: boolean; student_ids?: number[]; reason?: string;
+  }): Promise<MakeupSitting> => {
+    const res = await api.post(`/api/assessment/exam-schedules/${id}/add-makeup-sitting/`, data);
+    return res.data?.data ?? res.data;
+  },
+  cancelMakeupSitting: async (id: number, sittingId: number): Promise<void> => {
+    await api.post(`/api/assessment/exam-schedules/${id}/cancel-makeup-sitting/`, { sitting_id: sittingId });
+  },
   getStudentsList: async (id: number): Promise<StudentsListResponse> => {
     const res = await api.get(`/api/assessment/exam-schedules/${id}/students_list/`);
     return res.data;
@@ -1430,3 +1444,20 @@ export const publicExamAPI = {
     return r.data;
   },
 };
+
+/** A make-up sitting: the schedule opened again for students who missed it. */
+export interface MakeupSitting {
+  id: number;
+  exam_schedule: number;
+  starts_at: string;
+  entry_closes_at: string;
+  open_to_all_absent: boolean;
+  student_ids: number[];
+  students_detail: { id: number; name: string; registration_number: string }[];
+  reason: string;
+  is_active: boolean;
+  is_open: boolean;
+  started_count: number;
+  created_by_name: string;
+  created_at: string;
+}
