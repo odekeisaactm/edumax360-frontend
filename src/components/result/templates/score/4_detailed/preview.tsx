@@ -42,6 +42,18 @@ interface Props {
 
 const ARABIC = /[؀-ۿݐ-ݿ]/;
 
+function hex(v: string | undefined, fallback: string): string {
+  return v && v.startsWith('#') ? v : fallback;
+}
+
+function ordinal(n: any): string {
+  const v = parseInt(String(n));
+  if (isNaN(v)) return n ? String(n) : '—';
+  const s = ['th', 'st', 'nd', 'rd'];
+  const m = v % 100;
+  return v + (s[(m - 20) % 10] || s[m] || s[0]);
+}
+
 function titleCase(s: string | null | undefined): string {
   if (!s) return '';
   return s.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
@@ -111,6 +123,12 @@ export default function DetailedScoreTemplate({
   const fields = fieldListProp?.length ? fieldListProp : dummyFieldList;
   const totalMax = isMid ? Number(settings.midterm_max_score || 20) : 100;
 
+  // School colours from Result settings (same four the other templates use).
+  const headerColor = hex(settings.header_color, '#2c5f8d');
+  const primaryColor = hex(settings.primary_color, '#2c5f8d');
+  const secondaryColor = hex(settings.secondary_color, '#f0f4f8');
+  const accentColor = hex(settings.accent_color, '#1890ff');
+
   const resultData: Record<string, any> = result.result_data ?? {};
 
   const rows = useMemo(() => {
@@ -160,7 +178,8 @@ export default function DetailedScoreTemplate({
   const studentName = student.last_name
     ? titleCase(`${student.first_name ?? ''} ${student.middle_name ?? ''} ${student.last_name}`.replace(/\s+/g, ' ').trim())
     : titleCase(student.full_name ?? '');
-  const className = student.current_class?.name ?? '';
+  const className = `${student.current_class?.name ?? ''} ${student.class_section ?? ''}`.trim();
+  const overallPosition = result.position ?? (isPreview ? dummyScoreResult.summary.position : null);
   const present = comments.present_attendance ?? student.attendance?.present;
   const opened = comments.total_attendance ?? student.attendance?.total;
   const totalScore = result.total_score ?? (isPreview ? dummyScoreResult.summary.total_score : 0);
@@ -173,22 +192,26 @@ export default function DetailedScoreTemplate({
   const vendorPhone = school.vendor_phone || '08163550192';
 
   // ── styles ──
-  const B = '1px solid #111';
-  const th: React.CSSProperties = { border: B, padding: '3px 3px', fontSize: 10.5, fontWeight: 700, textAlign: 'center', background: '#f8fafc', lineHeight: 1.15 };
-  const td: React.CSSProperties = { border: B, padding: '3px 4px', fontSize: 11.5, textAlign: 'center', fontFamily: '"Courier New", Courier, monospace' };
-  const band: React.CSSProperties = { borderBottom: '2px solid #111', textAlign: 'center', fontWeight: 700, color: '#475569', padding: '3px 6px' };
+  const B = `1px solid ${headerColor}`;
+  const B2 = `2px solid ${headerColor}`;
+  const th: React.CSSProperties = { border: `1px solid ${headerColor}`, padding: '3px 3px', fontSize: 10.5, fontWeight: 700, textAlign: 'center', background: headerColor, color: '#fff', lineHeight: 1.15 };
+  const td: React.CSSProperties = { border: '1px solid #cbd5e1', padding: '3px 4px', fontSize: 11.5, textAlign: 'center', fontFamily: '"Courier New", Courier, monospace' };
+  const band: React.CSSProperties = { background: headerColor, color: '#fff', borderTop: `3px solid ${accentColor}`, textAlign: 'center', fontWeight: 700, padding: '4px 6px', letterSpacing: '0.02em' };
+  const sectionBar: React.CSSProperties = { background: headerColor, color: '#fff', textAlign: 'center', fontSize: 12, fontWeight: 700, padding: '3px 6px' };
   const info: React.CSSProperties = { whiteSpace: 'nowrap', marginRight: 14 };
+  const lbl: React.CSSProperties = { color: primaryColor };
 
   return (
     <div style={{ width: '210mm', minHeight: '297mm', background: '#fff', margin: '0 auto', boxShadow: '0 4px 32px rgba(0,0,0,0.10)', padding: '6mm', fontFamily: 'Arial, sans-serif', color: '#111' }}>
-      <div style={{ border: '2px solid #111' }}>
+      <div style={{ border: B2 }}>
         {/* ── Letterhead ── */}
         <div style={{ display: 'flex', height: 120, borderBottom: B }}>
           <div style={{ width: 105, borderRight: B, flexShrink: 0 }}>
             <Photo src={abs(student.image)} fallback={`${student.first_name?.[0] ?? ''}${student.last_name?.[0] ?? ''}`} />
           </div>
           <div style={{ flex: 1, textAlign: 'center', padding: '10px 8px', color: '#475569', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <div style={{ fontSize: 20, fontWeight: 800, fontFamily: 'Georgia, serif', textTransform: 'uppercase', color: '#334155' }}>{school.name}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, fontFamily: 'Georgia, serif', textTransform: 'uppercase', color: headerColor }}>{school.name}</div>
+            {school.motto && <div style={{ fontSize: 11, fontStyle: 'italic', color: primaryColor, marginTop: 2 }}>…{school.motto}…</div>}
             {school.address && <div style={{ fontSize: 12.5, marginTop: 4 }}>{titleCase(school.address)}</div>}
             <div style={{ fontSize: 12, marginTop: 4 }}>
               {[school.mobile_1, school.email?.toLowerCase(), school.website?.toLowerCase()].filter(Boolean).join('  |  ')}
@@ -205,24 +228,25 @@ export default function DetailedScoreTemplate({
         </div>
 
         {/* ── Info band ── */}
-        <div style={{ borderBottom: '2px solid #111', padding: 2 }}>
-          <div style={{ border: B, borderRadius: 3, padding: '5px 6px', textAlign: 'center', fontSize: 11.5, fontWeight: 700, lineHeight: 1.7 }}>
-            <span style={info}>Student Name: {studentName}</span>|{' '}
-            <span style={info}>Admission ID: {String(student.registration_number ?? '').toUpperCase()}</span>|{' '}
-            <span style={info}>Class: {className.toUpperCase()}</span>|{' '}
-            <span style={info}>Number in Class: {result.number_of_student ?? '—'}</span>|{' '}
-            <span style={info}>Gender: {titleCase(student.gender)}</span>|{' '}
-            <span style={info}>Attendance: {present ?? '—'}</span>|{' '}
-            <span style={info}>Days School Opened: {opened ?? '—'}</span>
+        <div style={{ borderBottom: B2, padding: 2 }}>
+          <div style={{ border: B, borderRadius: 3, padding: '5px 6px', textAlign: 'center', fontSize: 11.5, fontWeight: 700, lineHeight: 1.7, background: secondaryColor }}>
+            <span style={info}><span style={lbl}>Student Name:</span> {studentName}</span>|{' '}
+            <span style={info}><span style={lbl}>Admission ID:</span> {String(student.registration_number ?? '').toUpperCase()}</span>|{' '}
+            <span style={info}><span style={lbl}>Class:</span> {className.toUpperCase()}</span>|{' '}
+            <span style={info}><span style={lbl}>Number in Class:</span> {result.number_of_student ?? '—'}</span>|{' '}
+            {showPosition && overallPosition && <><span style={info}><span style={lbl}>Position:</span> {ordinal(overallPosition)}</span>|{' '}</>}
+            <span style={info}><span style={lbl}>Gender:</span> {titleCase(student.gender)}</span>|{' '}
+            <span style={info}><span style={lbl}>Attendance:</span> {present ?? '—'}</span>|{' '}
+            <span style={info}><span style={lbl}>Days School Opened:</span> {opened ?? '—'}</span>
             {!isMid && (
               <>
-                |{' '}<span style={info}>Term Closed: {result.closing_date ?? '—'}</span>
-                |{' '}<span style={info}>Next Term Opens: {result.resumption_date ?? (isPreview ? dummyPeriod.next_term_open : '—')}</span>
+                |{' '}<span style={info}><span style={lbl}>Term Closed:</span> {result.closing_date ?? '—'}</span>
+                |{' '}<span style={info}><span style={lbl}>Next Term Opens:</span> {result.resumption_date ?? (isPreview ? dummyPeriod.next_term_open : '—')}</span>
               </>
             )}
           </div>
         </div>
-        <div style={{ height: 10, borderBottom: '2px solid #111' }} />
+        <div style={{ height: 6, borderBottom: B2 }} />
 
         {/* ── Score table ── */}
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -248,16 +272,16 @@ export default function DetailedScoreTemplate({
             </tr>
           </thead>
           <tbody>
-            {rows.map((r: any) => {
+            {rows.map((r: any, ri: number) => {
               const f = fig(r.s);
               const has = f.total !== null && f.total !== undefined && f.total !== '';
               const color = scoreColor(has ? (Number(f.total) / totalMax) * 100 : null);
               const dash = (v: any) => (has ? num(v) : '—');
               return (
-                <tr key={r.id}>
-                  <td style={{ ...td, textAlign: 'left', fontWeight: 700 }}>{r.name}</td>
+                <tr key={r.id} style={{ background: ri % 2 ? secondaryColor : '#fff' }}>
+                  <td style={{ ...td, textAlign: 'left', fontWeight: 700, color: primaryColor }}>{r.name}</td>
                   {cols.map((c: any) => <td key={c.id ?? c.name} style={td}>{fieldScore(c, r.s)}</td>)}
-                  <td style={{ ...td, fontWeight: 700 }}>{dash(f.total)}</td>
+                  <td style={{ ...td, fontWeight: 700, color: primaryColor }}>{dash(f.total)}</td>
                   <td style={td}>{dash(f.highest)}</td>
                   <td style={td}>{dash(f.lowest)}</td>
                   <td style={td}>{dash(f.average)}</td>
@@ -277,7 +301,7 @@ export default function DetailedScoreTemplate({
         </table>
 
         {/* ── Summary ── */}
-        <div style={{ borderTop: B, borderBottom: B, textAlign: 'center', fontSize: 12.5, color: '#475569', padding: '3px 6px' }}>
+        <div style={{ borderTop: B, borderBottom: B, textAlign: 'center', fontSize: 12.5, fontWeight: 700, color: primaryColor, padding: '4px 6px', background: secondaryColor }}>
           <span style={{ marginRight: 20 }}>{titleCase(periodName)} Total: {num(totalScore)}</span>
           <span style={{ marginRight: 20 }}>Student Average: {num(studentAvg)}%</span>
           <span>Class Average: {num(classAvg)}%</span>
@@ -286,7 +310,7 @@ export default function DetailedScoreTemplate({
         {/* ── Behaviour ── */}
         {showBehaviour && bCats.length > 0 && (
           <>
-            <div style={{ borderBottom: B, textAlign: 'center', fontSize: 12.5, fontWeight: 700, color: '#475569', padding: '3px 6px' }}>
+            <div style={sectionBar}>
               Affective and Psychomotor Observation (Behavioural &amp; Physical Abilities)
             </div>
             <div style={{ display: 'flex' }}>
@@ -304,9 +328,9 @@ export default function DetailedScoreTemplate({
                         const n = item.name ?? item;
                         const v = item.score ?? bRatings[n] ?? bRatings[String(n).toLowerCase()];
                         return (
-                          <tr key={ii}>
+                          <tr key={ii} style={{ background: ii % 2 ? secondaryColor : '#fff' }}>
                             <td style={{ ...td, textAlign: 'left', fontFamily: 'Arial, sans-serif', fontWeight: 700, fontSize: 11 }}>{titleCase(n)}</td>
-                            <td style={td}>{v ?? ''}</td>
+                            <td style={{ ...td, fontWeight: 700, color: accentColor }}>{v ?? ''}</td>
                           </tr>
                         );
                       })}
@@ -319,7 +343,7 @@ export default function DetailedScoreTemplate({
         )}
 
         {/* ── Rating + grading ── */}
-        <div style={{ borderTop: B, borderBottom: B, textAlign: 'center', color: '#475569', padding: '3px 6px' }}>
+        <div style={{ borderTop: B, borderBottom: B, textAlign: 'center', color: '#475569', padding: '3px 6px', background: secondaryColor }}>
           <div style={{ fontSize: 12, fontWeight: 700 }}>
             Rating: {Number(settings.behavior_max_rating || 5) === 5
               ? '5 - Excellent Trait, 4 - Good Trait, 3 - Fair Trait, 2 - Poor Trait, 1 - No Trait'
@@ -334,7 +358,7 @@ export default function DetailedScoreTemplate({
               const label = g.remark || g.grade || g.end_of_term_name || '';
               return (
                 <span key={i}>
-                  {min} - {max} = {titleCase(label)}{i < grades.length - 1 ? ' | ' : ''}
+                  <b style={{ color: primaryColor }}>{min} - {max}</b> = {titleCase(label)}{i < grades.length - 1 ? ' | ' : ''}
                 </span>
               );
             })}
@@ -342,24 +366,36 @@ export default function DetailedScoreTemplate({
         </div>
 
         {/* ── Comments ── */}
-        <div style={{ padding: 2, borderBottom: '2px solid #111' }}>
+        <div style={{ padding: 2, borderBottom: B2 }}>
           <div style={{ border: B, borderRadius: 3, fontSize: 11.5 }}>
             {customFields.map((name: string) => (
               <div key={name} style={{ borderBottom: B, padding: '2px 6px' }}>
-                <b>{name}: {comments.custom_comments?.[name] || comments?.[name] || ''}</b>
+                <b><span style={lbl}>{name}:</span> {comments.custom_comments?.[name] || comments?.[name] || ''}</b>
               </div>
             ))}
-            <div style={{ borderBottom: B, padding: '2px 6px' }}><b>Teacher&apos;s Name: {comments.form_teacher && comments.form_teacher !== '—' ? titleCase(comments.form_teacher) : ''}</b></div>
-            <div style={{ borderBottom: B, padding: '2px 6px' }}>Teacher&apos;s Comment: {comments.form_teacher_comment || ''}</div>
-            <div style={{ borderBottom: B, padding: '2px 6px' }}><b>{comments.head_teacher_title || 'Principal'}&apos;s Name: {comments.head_teacher && comments.head_teacher !== '—' ? titleCase(comments.head_teacher) : ''}</b></div>
-            <div style={{ padding: '2px 6px' }}>{comments.head_teacher_title || 'Principal'}&apos;s Comment: {comments.head_teacher_comment || ''}</div>
+            {[
+              { title: 'Teacher', name: comments.form_teacher, comment: comments.form_teacher_comment, sig: comments.form_teacher_signature },
+              { title: comments.head_teacher_title || 'Principal', name: comments.head_teacher, comment: comments.head_teacher_comment, sig: comments.head_teacher_signature },
+            ].map((p, i) => (
+              <div key={i} style={{ display: 'flex', borderBottom: i === 0 ? B : 'none' }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ borderBottom: '1px solid #cbd5e1', padding: '2px 6px' }}><b><span style={lbl}>{p.title}&apos;s Name:</span> {p.name && p.name !== '—' ? titleCase(p.name) : ''}</b></div>
+                  <div style={{ padding: '2px 6px' }}><span style={lbl}>{p.title}&apos;s Comment:</span> <i>{p.comment || ''}</i></div>
+                </div>
+                <div style={{ width: 120, borderLeft: B, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 2 }}>
+                  {p.sig
+                    ? <img src={abs(p.sig)} alt="Signature" style={{ maxHeight: 34, maxWidth: 112, objectFit: 'contain' }} />
+                    : <span style={{ fontSize: 9, color: '#94a3b8' }}>Signature</span>}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
         {/* ── Chart ── */}
         {showGraph && (
           <div style={{ padding: '6px 6px 2px' }}>
-            <div style={{ textAlign: 'center', fontSize: 12.5, fontWeight: 700, color: '#334155' }}>
+            <div style={{ textAlign: 'center', fontSize: 12.5, fontWeight: 700, color: primaryColor }}>
               {studentName} {className} {isMid ? 'Mid ' : ''}{titleCase(periodName)} Result
             </div>
             <ResponsiveContainer width="100%" height={190}>
