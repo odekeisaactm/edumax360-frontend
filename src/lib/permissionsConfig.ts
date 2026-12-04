@@ -382,10 +382,10 @@ export const MODULES: ModuleDef[] = [
       },
       {
         key: 'result_publishing',
-        label: 'Publishing',
-        description: 'Release results to students and parents',
+        label: 'Result Officer (full result access)',
+        description: 'Give this only to the result officer / head of academics',
         permissions: [
-          { codename: 'can_publish_result', label: 'Publish/Unpublish Results', desc: 'Release or withhold results from students and parents' },
+          { codename: 'can_publish_result', label: 'Result Officer', desc: 'Upload and manage results for any class and subject (no Form/Subject Teacher assignment needed), and publish or unpublish results' },
         ],
       },
       {

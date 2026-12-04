@@ -236,7 +236,17 @@ export default function GroupPermissionsPage({ params }: { params: Promise<{ id:
   const groupId = parseInt(id);
 
   const router = useRouter();
-  const { hasPermission, user } = useAuth();
+  const { hasPermission, user, activeModules } = useAuth();
+
+  // Only show modules this school uses. Core modules (no moduleCode) always show.
+  // If the school's module list hasn't loaded, show everything rather than nothing.
+  // Hidden modules keep whatever the group already has: saving sends the full set.
+  const visibleModules = React.useMemo(() => {
+    const codes = new Set((activeModules || []).map(m => m.code));
+    return MODULES
+      .map((module, index) => ({ module, index }))
+      .filter(({ module }) => !module.moduleCode || codes.size === 0 || codes.has(module.moduleCode));
+  }, [activeModules]);
 
   const [group, setGroup]         = useState<Group | null>(null);
   const [selected, setSelected]   = useState<Set<string>>(new Set());
@@ -392,7 +402,7 @@ export default function GroupPermissionsPage({ params }: { params: Promise<{ id:
 
       {/* ── Module Accordions — driven entirely by permissionsConfig.ts ── */}
       <div className="space-y-3">
-        {MODULES.map((module, moduleIndex) => (
+        {visibleModules.map(({ module, index: moduleIndex }) => (
           <ModuleAccordion
             key={module.key}
             module={module}
