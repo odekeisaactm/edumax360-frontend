@@ -290,6 +290,29 @@ export const feeSettingsAPI = {
       throw new Error(getDrfError(error));
     }
   },
+
+  /** Upload the receipt signature image (replaces any existing one). */
+  uploadSignature: async (file: File): Promise<FeeSetting> => {
+    try {
+      const fd = new FormData();
+      fd.append('signature', file);
+      const response = await api.post(`${FEE_API_BASE}/settings/receipt-signature/`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return response.data;
+    } catch (error: any) {
+      throw new Error(getDrfError(error));
+    }
+  },
+
+  removeSignature: async (): Promise<FeeSetting> => {
+    try {
+      const response = await api.delete(`${FEE_API_BASE}/settings/receipt-signature/`);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(getDrfError(error));
+    }
+  },
 };
 
 // ============================================================

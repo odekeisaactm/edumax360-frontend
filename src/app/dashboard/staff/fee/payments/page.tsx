@@ -896,14 +896,20 @@ export default function PaymentsPage() {
               )}
 
               {/* Signatures */}
-              <div className="grid grid-cols-2 gap-8 mt-8 text-[11px]">
-                <div className="text-center border-t border-slate-300 pt-2">
-                  <p className="font-bold text-slate-700">{printPayment.confirmed_by_full_name || printPayment.confirmed_by_name || 'System'}</p>
-                  <p className="text-slate-400 font-medium">Processed By</p>
+              <div className="grid grid-cols-2 gap-8 mt-8 text-[11px] items-end">
+                <div className="text-center">
+                  <p className="font-bold text-slate-700 mb-1">{printPayment.confirmed_by_full_name || printPayment.confirmed_by_name || 'Paid online'}</p>
+                  <div className="border-t border-slate-300 pt-2">
+                    <p className="text-slate-400 font-medium">Processed By</p>
+                  </div>
                 </div>
-                <div className="text-center border-t border-slate-300 pt-2">
-                  <p className="font-bold text-slate-400">&nbsp;</p>
-                  <p className="text-slate-400 font-medium">Authorized Signature &amp; Stamp</p>
+                <div className="text-center">
+                  {printPayment.receipt_signature?.url
+                    ? <img src={getImageUrl(printPayment.receipt_signature.url)} alt="Signature" className="h-12 max-w-[11rem] mx-auto mb-1 object-contain" />
+                    : <div className="h-12" />}
+                  <div className="border-t border-slate-300 pt-2">
+                    <p className="text-slate-400 font-medium">{printPayment.receipt_signature?.caption || 'Authorized Signature & Stamp'}</p>
+                  </div>
                 </div>
               </div>
 

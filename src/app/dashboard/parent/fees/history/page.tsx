@@ -507,20 +507,18 @@ export default function ParentPaymentsPage() {
                 )}
               </div>
 
-              {/* Signatures — accountant signature image if available on their staff document */}
+              {/* Signatures — which signature shows is set in Fee settings → Receipts */}
               <div className="flex justify-between items-end px-4 sm:px-12 relative z-10">
                 <div className="text-center w-5/12 sm:w-1/3">
-                  {/* NOTE: confirm the actual field name from the staff-document serializer before shipping */}
-                  {printPayment.confirmed_by_signature_url ? (
-                    <img src={getImageUrl(printPayment.confirmed_by_signature_url)} alt="Signature" className="h-10 mx-auto mb-1 object-contain" />
-                  ) : (
-                    <hr className="border-black mb-2" />
-                  )}
-                  <p className="text-[11px] font-bold text-black">Issued By: {printPayment.confirmed_by_full_name || 'Finance Office'}</p>
+                  <hr className="border-black mb-2" />
+                  <p className="text-[11px] font-bold text-black">Issued By: {printPayment.confirmed_by_full_name || 'Paid online'}</p>
                 </div>
                 <div className="text-center w-5/12 sm:w-1/3">
+                  {printPayment.receipt_signature?.url && (
+                    <img src={getImageUrl(printPayment.receipt_signature.url)} alt="Signature" className="h-10 max-w-full mx-auto mb-1 object-contain" />
+                  )}
                   <hr className="border-black mb-2" />
-                  <p className="text-[11px] font-bold text-black">Signature & Stamp</p>
+                  <p className="text-[11px] font-bold text-black">{printPayment.receipt_signature?.caption || 'Signature & Stamp'}</p>
                 </div>
               </div>
 

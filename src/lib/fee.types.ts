@@ -341,6 +341,8 @@ export interface PaymentReceipt {
 
   confirmed_by?: number | null;
   confirmed_by_name?: string;
+  /** Signature this receipt prints (per Fee settings). */
+  receipt_signature?: ReceiptSignature;
   confirmed_at?: string | null;
   reverted_by?: number | null;
   reverted_at?: string | null;
@@ -430,7 +432,20 @@ export interface FeeSetting {
   whatsapp_bot_enabled: boolean;
   bot_allow_proof_upload: boolean;
   bot_send_receipt: boolean;
+  /** Receipt signature (Fee settings). Image is uploaded via its own endpoint. */
+  receipt_signature?: string | null;
+  receipt_signature_caption?: string;
+  receipt_signature_mode?: ReceiptSignatureMode;
   updated_at?: string;
+}
+
+export type ReceiptSignatureMode = 'general' | 'cashier' | 'general_fallback';
+
+/** The signature a receipt prints, worked out by the server from Fee settings. */
+export interface ReceiptSignature {
+  url: string | null;
+  source: 'cashier' | 'general' | null;
+  caption: string;
 }
 
 // ==================== BILLING LEDGER (STATEMENT OF ACCOUNT) ====================
