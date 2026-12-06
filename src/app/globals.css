@@ -130,3 +130,10 @@
 .rich-content .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: #6366f1; pointer-events: none; }
 
 
+
+/* Login page: the height that is actually visible. On phones, 100vh counts the
+   space under the browser's address/tool bars, which pushes content off screen. */
+.login-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+}

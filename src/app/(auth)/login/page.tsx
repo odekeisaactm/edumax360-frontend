@@ -127,12 +127,12 @@ export default function LoginPage() {
     .filter((v, i, all): v is { href: string; label: string } => !!v && all.findIndex(x => x?.label === v.label) === i);
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-slate-900">
+    <div className="relative login-screen w-full overflow-hidden bg-slate-900">
       {/* Background: the school's own photo (School Information) or the default */}
       <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url('${background}')` }} />
       <div className="absolute inset-0 bg-gradient-to-br from-slate-950/85 via-slate-900/75 to-indigo-950/80" />
 
-      <div className="relative min-h-screen flex flex-col">
+      <div className="relative login-screen flex flex-col">
         <main className="flex-1 flex items-center justify-center px-4 py-3 lg:py-4">
           {/* Desktop: school on the left, login on the right, so nothing needs scrolling.
               Phones: stacked and compact. */}
