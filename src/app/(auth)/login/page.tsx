@@ -133,31 +133,31 @@ export default function LoginPage() {
       <div className="absolute inset-0 bg-gradient-to-br from-slate-950/85 via-slate-900/75 to-indigo-950/80" />
 
       <div className="relative min-h-screen flex flex-col">
-        <main className="flex-1 flex items-center justify-center px-4 py-6 lg:py-4">
+        <main className="flex-1 flex items-center justify-center px-4 py-3 lg:py-4">
           {/* Desktop: school on the left, login on the right, so nothing needs scrolling.
               Phones: stacked and compact. */}
-          <div className="w-full max-w-md lg:max-w-5xl grid lg:grid-cols-2 gap-6 lg:gap-16 items-center">
+          <div className="w-full max-w-md lg:max-w-5xl grid lg:grid-cols-2 gap-4 lg:gap-16 items-center">
             {/* School identity */}
             <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
               {school?.logo ? (
                 <img src={school.logo} alt={schoolName}
-                  className="h-16 w-16 lg:h-28 lg:w-28 rounded-2xl bg-white object-contain p-2 shadow-xl shadow-black/30 ring-4 ring-white/10" />
+                  className="h-14 w-14 lg:h-28 lg:w-28 rounded-2xl bg-white object-contain p-1.5 lg:p-2 shadow-xl shadow-black/30 ring-4 ring-white/10" />
               ) : (
-                <div className="h-16 w-16 lg:h-28 lg:w-28 rounded-2xl bg-white/10 ring-4 ring-white/10 flex items-center justify-center">
+                <div className="h-14 w-14 lg:h-28 lg:w-28 rounded-2xl bg-white/10 ring-4 ring-white/10 flex items-center justify-center">
                   <GraduationCap className="h-8 w-8 lg:h-14 lg:w-14 text-white/80" />
                 </div>
               )}
-              <h1 className="mt-3 lg:mt-6 text-2xl lg:text-5xl font-bold text-white tracking-tight lg:leading-tight">{schoolName}</h1>
-              {school?.motto && <p className="mt-1 lg:mt-3 text-sm lg:text-lg italic text-white/60">&ldquo;{school.motto}&rdquo;</p>}
+              <h1 className="mt-2 lg:mt-6 text-xl sm:text-2xl lg:text-5xl font-bold text-white tracking-tight lg:leading-tight">{schoolName}</h1>
+              {school?.motto && <p className="mt-0.5 lg:mt-3 text-xs sm:text-sm lg:text-lg italic text-white/60">&ldquo;{school.motto}&rdquo;</p>}
               <div className="hidden lg:block mt-8"><PoweredBy /></div>
             </div>
 
             <div>
               <div className="bg-white rounded-2xl shadow-2xl shadow-black/40 overflow-hidden">
-                <div className="p-6 lg:p-8">
-                  <div className="mb-4 text-center lg:text-left">
+                <div className="p-5 lg:p-8">
+                  <div className="mb-3 lg:mb-4 text-center lg:text-left">
                     <h2 className="text-xl font-bold text-slate-900">Portal Login</h2>
-                    <p className="text-sm text-slate-500 mt-1">Enter your username &amp; password to continue</p>
+                    <p className="text-xs sm:text-sm text-slate-500 mt-0.5 sm:mt-1">Enter your username &amp; password to continue</p>
                   </div>
 
                   {error && (
@@ -166,7 +166,7 @@ export default function LoginPage() {
                     </div>
                   )}
 
-                  <form onSubmit={handleSubmit} className="space-y-3.5">
+                  <form onSubmit={handleSubmit} className="space-y-3 lg:space-y-3.5">
                     <div>
                       <label htmlFor="yourUsername" className="block text-sm font-medium text-slate-700">Username</label>
                       <div className="form-input-group mt-1">
@@ -207,19 +207,19 @@ export default function LoginPage() {
                     </button>
                   </form>
 
-                  <p className="mt-4 pt-3 border-t border-slate-100 text-center text-xs text-slate-500">
+                  <p className="hidden sm:block mt-4 pt-3 border-t border-slate-100 text-center text-xs text-slate-500">
                     New here? Contact your school administrator for your login details.
                   </p>
                 </div>
               </div>
-              <div className="mt-4 flex justify-center lg:hidden"><PoweredBy /></div>
+              <div className="hidden sm:flex mt-4 justify-center lg:hidden"><PoweredBy /></div>
             </div>
           </div>
         </main>
 
         {/* Vendor details */}
-        <footer className="px-4 pb-4 pt-1 text-center text-[11px] leading-relaxed text-white/50">
-          <p>&copy; {new Date().getFullYear()} {schoolName}. All rights reserved.</p>
+        <footer className="px-4 pb-3 sm:pb-4 pt-1 text-center text-[11px] leading-relaxed text-white/50">
+          <p className="hidden sm:block">&copy; {new Date().getFullYear()} {schoolName}. All rights reserved.</p>
           {vendorName && (
             <p className="mt-0.5">
               {SOFTWARE_NAME} by <span className="font-semibold text-white/75">{vendorName}</span>

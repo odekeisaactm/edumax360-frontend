@@ -53,9 +53,6 @@ function LoginBackgroundCard({ url, canEdit, onChange }: { url: string | null; c
         <div className="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-800">
           <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url('${url || '/images/background.png'}')` }} />
           <div className="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-slate-900/70 to-indigo-950/75" />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-1/3 h-1/2 bg-white/90 rounded-lg shadow-lg" />
-          </div>
           <span className="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/40 text-white">
             {url ? 'Your picture' : 'Default picture'}
           </span>
