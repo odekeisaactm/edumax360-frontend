@@ -20,12 +20,12 @@ import {
 } from 'lucide-react';
 
 const TABS: { key: StorePartStatus | ''; label: string }[] = [
+  { key: '', label: 'All' },
   { key: 'ready', label: 'Ready for pickup' },
   { key: 'preparing', label: 'Being prepared' },
   { key: 'awaiting_stock', label: 'Awaiting stock' },
   { key: 'collected', label: 'Collected' },
   { key: 'cancelled', label: 'Cancelled' },
-  { key: '', label: 'All' },
 ];
 
 function errText(e: any) {
@@ -37,7 +37,7 @@ export default function OnlineOrdersPage() {
   const { user, hasPermission } = useAuth();
   const canManage = !!user?.is_superuser || hasPermission('inventory.manage_store_orders');
 
-  const [tab, setTab] = useState<StorePartStatus | ''>('ready');
+  const [tab, setTab] = useState<StorePartStatus | ''>('');
   const [parts, setParts] = useState<StaffStorePart[]>([]);
   const [count, setCount] = useState(0);
   const [summary, setSummary] = useState<Record<string, number>>({});
