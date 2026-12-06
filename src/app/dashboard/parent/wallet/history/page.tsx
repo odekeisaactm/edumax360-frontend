@@ -325,12 +325,21 @@ export default function ParentWalletHistoryPage() {
               <p className="text-[11px] font-medium text-slate-500 truncate">Deposits &amp; top-ups across your wards</p>
             </div>
           </div>
-          <button
-            onClick={() => router.push('/dashboard/parent/wallet/fund')}
-            className="flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2.5 rounded-xl font-bold text-xs shadow-sm shadow-indigo-200 shrink-0 transition-colors"
-          >
-            <PlusCircle className="h-3.5 w-3.5" /> Fund
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => router.push('/dashboard/parent/wallet/my-wallet')}
+              className="flex items-center justify-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3 py-2.5 rounded-xl font-bold text-xs transition-colors"
+              title="Your own wallet: top-ups and transfers to your wards"
+            >
+              My wallet history
+            </button>
+            <button
+              onClick={() => router.push('/dashboard/parent/wallet/fund')}
+              className="flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2.5 rounded-xl font-bold text-xs shadow-sm shadow-indigo-200 shrink-0 transition-colors"
+            >
+              <PlusCircle className="h-3.5 w-3.5" /> Fund
+            </button>
+          </div>
         </div>
 
         {/* Filter Toolbar — one compact row, scrolls horizontally on very small screens instead of stacking */}

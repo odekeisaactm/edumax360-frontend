@@ -69,7 +69,7 @@ export default function ParentStorePage() {
             <ShoppingBag className="h-5 w-5 text-white" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">School Store</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{data?.settings.store_name || 'School Store'}</h1>
             <p className="text-xs sm:text-sm text-slate-500">
               Order and pay from home — collect at school{selectedWard ? ` for ${wardFirstName(selectedWard)}` : ''}.
             </p>
@@ -122,7 +122,7 @@ export default function ParentStorePage() {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-          {products.map(p => <ProductCard key={p.id} p={p} onOpen={() => setOpen(p)} />)}
+          {products.map(p => <ProductCard key={p.id} p={p} mode={data?.settings.out_of_stock} onOpen={() => setOpen(p)} />)}
         </div>
       )}
 
@@ -139,7 +139,7 @@ export default function ParentStorePage() {
       )}
 
       {open && <ProductModal product={open} wardId={selectedWard?.id}
-        preorder={data?.settings.out_of_stock === 'preorder'} onClose={() => setOpen(null)}
+        mode={data?.settings.out_of_stock} onClose={() => setOpen(null)}
         onAdded={() => { setOpen(null); setCartOpen(true); }} />}
       {cartOpen && (
         <CartDrawer
@@ -156,19 +156,23 @@ export default function ParentStorePage() {
   );
 }
 
-function ProductCard({ p, onOpen }: { p: StoreProduct; onOpen: () => void }) {
+/** Out-of-stock behaviour from store settings. 'quiet' takes orders with no label at all. */
+type StockMode = 'hide' | 'show' | 'preorder' | 'quiet' | undefined;
+
+function ProductCard({ p, mode, onOpen }: { p: StoreProduct; mode: StockMode; onOpen: () => void }) {
   const img = p.images[0]?.url;
   const shops = Array.from(new Set(p.variants.flatMap(v => v.shops.map(s => s.name))));
   return (
     <button onClick={onOpen} className="group text-left bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md hover:border-indigo-200 transition-all">
-      <div className="aspect-square bg-slate-50 relative">
+      <div className="aspect-square bg-white relative border-b border-slate-100">
         {img
+          // Whole picture, never cropped (school photos vary in shape)
           // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={img} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
+          ? <img src={img} alt={p.name} className="w-full h-full object-contain" loading="lazy" />
           : <div className="w-full h-full flex items-center justify-center"><Package className="h-10 w-10 text-slate-300" /></div>}
-        {!p.in_stock && (
+        {!p.in_stock && mode !== 'quiet' && (
           <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-white/90 text-[11px] font-bold text-rose-600">
-            {p.variants.some(v => v.orderable) ? 'Pre-order' : 'Out of stock'}
+            {mode === 'preorder' && p.variants.some(v => v.orderable) ? 'Pre-order' : 'Out of stock'}
           </span>
         )}
       </div>
@@ -186,9 +190,12 @@ function ProductCard({ p, onOpen }: { p: StoreProduct; onOpen: () => void }) {
   );
 }
 
-function ProductModal({ product, wardId, preorder, onClose, onAdded }: {
-  product: StoreProduct; wardId?: number; preorder: boolean; onClose: () => void; onAdded: () => void;
+function ProductModal({ product, wardId, mode, onClose, onAdded }: {
+  product: StoreProduct; wardId?: number; mode: StockMode; onClose: () => void; onAdded: () => void;
 }) {
+  // Pre-order and quiet stores both accept orders beyond the stock; only pre-order says so.
+  const preorder = mode === 'preorder' || mode === 'quiet';
+  const labelPreorder = mode === 'preorder';
   const cart = useStoreCart(wardId);
   const orderable = product.variants.filter(v => v.orderable);
   const [variant, setVariant] = useState<StoreVariant | null>(orderable.length === 1 ? orderable[0] : (product.has_variants ? null : product.variants[0]));
@@ -226,11 +233,11 @@ function ProductModal({ product, wardId, preorder, onClose, onAdded }: {
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6" onClick={onClose}>
       <div className="bg-white w-full sm:max-w-3xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="grid sm:grid-cols-2">
-          <div className="bg-slate-50 sm:rounded-l-3xl rounded-t-3xl sm:rounded-tr-none relative">
+          <div className="bg-white border-b sm:border-b-0 sm:border-r border-slate-100 sm:rounded-l-3xl rounded-t-3xl sm:rounded-tr-none relative">
             <div className="aspect-square">
               {product.images[img]?.url
                 // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={product.images[img].url} alt={product.name} className="w-full h-full object-cover sm:rounded-l-3xl rounded-t-3xl sm:rounded-tr-none" />
+                ? <img src={product.images[img].url} alt={product.name} className="w-full h-full object-contain sm:rounded-l-3xl rounded-t-3xl sm:rounded-tr-none" />
                 : <div className="w-full h-full flex items-center justify-center"><Package className="h-16 w-16 text-slate-300" /></div>}
             </div>
             {product.images.length > 1 && (
@@ -238,7 +245,7 @@ function ProductModal({ product, wardId, preorder, onClose, onAdded }: {
                 {product.images.map((im, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img key={im.id} src={im.url} alt="" onClick={() => setImg(i)}
-                    className={`w-14 h-14 object-cover rounded-lg cursor-pointer border-2 ${i === img ? 'border-indigo-500' : 'border-transparent'}`} />
+                    className={`w-14 h-14 object-contain bg-white rounded-lg cursor-pointer border-2 ${i === img ? 'border-indigo-500' : 'border-transparent'}`} />
                 ))}
               </div>
             )}
@@ -265,7 +272,7 @@ function ProductModal({ product, wardId, preorder, onClose, onAdded }: {
                         variant?.id === v.id ? 'bg-indigo-600 text-white border-indigo-600'
                           : v.orderable ? 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
                             : 'bg-slate-50 text-slate-300 border-slate-100 line-through cursor-not-allowed'}`}>
-                      {v.label}{!v.in_stock && v.orderable ? ' · pre-order' : ''}
+                      {v.label}{labelPreorder && !v.in_stock && v.orderable ? ' · pre-order' : ''}
                     </button>
                   ))}
                 </div>
@@ -278,7 +285,7 @@ function ProductModal({ product, wardId, preorder, onClose, onAdded }: {
                 <select value={shopId ?? ''} onChange={e => setShopId(Number(e.target.value))}
                   className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
                   {shopsForVariant.map(s => (
-                    <option key={s.id} value={s.id}>{s.name}{s.quantity > 0 ? '' : ' (pre-order)'}</option>
+                    <option key={s.id} value={s.id}>{s.name}{s.quantity > 0 || !labelPreorder ? '' : ' (pre-order)'}</option>
                   ))}
                 </select>
               </div>
@@ -286,10 +293,10 @@ function ProductModal({ product, wardId, preorder, onClose, onAdded }: {
             {variant && shopsForVariant.length === 1 && (
               <p className="mt-3 text-sm text-slate-500 flex items-center gap-1.5"><Store className="h-4 w-4" /> Collect at {shopsForVariant[0].name}</p>
             )}
-            {variant && variant.in_stock && stockAtShop > 0 && stockAtShop <= 5 && (
+            {mode !== 'quiet' && variant && variant.in_stock && stockAtShop > 0 && stockAtShop <= 5 && (
               <p className="mt-2 text-xs font-semibold text-amber-600">Only {stockAtShop} left</p>
             )}
-            {variant && !variant.in_stock && variant.orderable && (
+            {labelPreorder && variant && !variant.in_stock && variant.orderable && (
               <p className="mt-2 text-xs font-semibold text-amber-600">Out of stock — you can pre-order; you will be notified when it is ready.</p>
             )}
 
@@ -343,7 +350,7 @@ function CartDrawer({ wardId, wardName, imageFor, onClose }: { wardId?: number; 
                     <div className="w-14 h-14 rounded-lg bg-slate-50 overflow-hidden shrink-0">
                       {(imageFor?.(line.item_id) || line.image)
                         // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={imageFor?.(line.item_id) || line.image} alt="" className="w-full h-full object-cover" />
+                        ? <img src={imageFor?.(line.item_id) || line.image} alt="" className="w-full h-full object-contain bg-white" />
                         : <div className="w-full h-full flex items-center justify-center"><Package className="h-5 w-5 text-slate-300" /></div>}
                     </div>
                     <div className="flex-1 min-w-0">

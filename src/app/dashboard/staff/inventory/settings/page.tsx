@@ -26,7 +26,10 @@ const DEFAULT_FORM: InventorySettingPayload = {
   max_refund_grace_period_hours: null,
   default_sale_redirect: 'new_sale',
   auto_print_receipt: false,
+  online_store_name: 'School Store',
   online_out_of_stock: 'show',
+  online_ready_mode: 'auto',
+  online_pickup_code_type: 'qr',
   online_order_expiry_minutes: 30,
   online_store_notice: '',
   online_allow_wallet: true,
@@ -47,7 +50,10 @@ function settingsToForm(s: InventorySetting): InventorySettingPayload {
     max_refund_grace_period_hours: s.max_refund_grace_period_hours ?? null,
     default_sale_redirect: s.default_sale_redirect ?? 'new_sale',
     auto_print_receipt: s.auto_print_receipt ?? false,
+    online_store_name: s.online_store_name || 'School Store',
     online_out_of_stock: s.online_out_of_stock ?? 'show',
+    online_ready_mode: s.online_ready_mode ?? 'auto',
+    online_pickup_code_type: s.online_pickup_code_type ?? 'qr',
     online_order_expiry_minutes: s.online_order_expiry_minutes ?? 30,
     online_store_notice: s.online_store_notice ?? '',
     online_allow_wallet: s.online_allow_wallet ?? true,
@@ -361,12 +367,35 @@ function SettingsModal({
               <div className="space-y-4">
                 <p className="text-xs text-slate-400">Parents order and pay from the parent portal / app and collect at the shop. Needs the Online Store module, a shop set to sell online, and products marked &quot;Show to parents&quot;.</p>
                 <div>
+                  <label className={labelCls}>Store name</label>
+                  <input type="text" maxLength={60} value={form.online_store_name ?? ''} placeholder="School Store"
+                    onChange={e => set('online_store_name', e.target.value)} className={inputCls} />
+                  <p className="text-xs text-slate-400 mt-1">What parents see in the menu, the store page and order emails, e.g. &quot;Uniform Store&quot;.</p>
+                </div>
+                <div>
                   <label className={labelCls}>When a product is out of stock</label>
                   <select value={form.online_out_of_stock ?? 'show'} onChange={e => set('online_out_of_stock', e.target.value as any)} className={inputCls}>
                     <option value="show">Show it as &quot;Out of stock&quot; (cannot be ordered)</option>
                     <option value="hide">Hide it from the store</option>
-                    <option value="preorder">Allow pre-orders (paid now, collected when stock arrives)</option>
+                    <option value="preorder">Allow pre-orders (shows &quot;Pre-order&quot;; collected when stock arrives)</option>
+                    <option value="quiet">Keep taking orders (no label; parent is told when it is ready)</option>
                   </select>
+                </div>
+                <div>
+                  <label className={labelCls}>When a paid order is in stock</label>
+                  <select value={form.online_ready_mode ?? 'auto'} onChange={e => set('online_ready_mode', e.target.value as any)} className={inputCls}>
+                    <option value="auto">Ready for pickup straight away</option>
+                    <option value="staff">Staff mark it ready (after packing)</option>
+                  </select>
+                  <p className="text-xs text-slate-400 mt-1">The parent&apos;s emails follow this: &quot;ready for pickup&quot; with the QR code, or &quot;being prepared&quot; then a ready email once staff mark it ready.</p>
+                </div>
+                <div>
+                  <label className={labelCls}>Pickup code shown to parents as</label>
+                  <select value={form.online_pickup_code_type ?? 'qr'} onChange={e => set('online_pickup_code_type', e.target.value as any)} className={inputCls}>
+                    <option value="qr">QR code (2D scanners and phone cameras)</option>
+                    <option value="barcode">Barcode (any scanner, including 1D laser scanners)</option>
+                  </select>
+                  <p className="text-xs text-slate-400 mt-1">If your shop&apos;s scanner can&apos;t read the QR code, switch to Barcode. Emails, the parent portal and the app follow this.</p>
                 </div>
                 <div>
                   <label className={labelCls}>Cancel unpaid orders after (minutes)</label>

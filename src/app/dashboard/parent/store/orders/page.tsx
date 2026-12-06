@@ -209,7 +209,7 @@ function OrdersContent() {
                     )}
 
                     {o.parts.map(p => {
-                      const showQr = p.status === 'ready' || p.status === 'awaiting_stock';
+                      const showQr = p.status === 'ready' || p.status === 'awaiting_stock' || p.status === 'preparing';
                       return (
                         <div key={p.id} className="rounded-xl border border-slate-100 overflow-hidden">
                           <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50">
@@ -226,14 +226,14 @@ function OrdersContent() {
                               ))}
                               <div className="flex justify-between text-sm pt-1.5 border-t border-slate-100"><span className="text-slate-500">Subtotal</span><span className="font-bold">{naira(p.subtotal)}</span></div>
                               {p.status === 'ready' && <p className="text-xs text-emerald-700 font-semibold pt-1">Show this code at {p.location_name} to collect.</p>}
-                              {p.status === 'awaiting_stock' && <p className="text-xs text-amber-700 font-semibold pt-1">Paid — waiting for stock. You will be notified when it is ready.</p>}
+                              {(p.status === 'awaiting_stock' || p.status === 'preparing') && <p className="text-xs text-amber-700 font-semibold pt-1">Paid — we are preparing it. You will be notified when it is ready for pickup.</p>}
                               {p.status === 'collected' && <p className="text-xs text-blue-700 pt-1">Collected {fmt(p.collected_at)}.</p>}
                               {p.status === 'cancelled' && (
                                 <p className="text-xs text-rose-700 pt-1">Cancelled{p.cancel_reason ? `: ${p.cancel_reason}` : ''}.
                                   {parseFloat(p.refunded_amount) > 0 ? ` ${naira(p.refunded_amount)} refunded to the canteen wallet.` : ''}</p>
                               )}
                             </div>
-                            {showQr && <PickupQr code={p.pickup_code} />}
+                            {showQr && <PickupQr code={p.pickup_code} kind={o.pickup_code_type || 'qr'} />}
                           </div>
                         </div>
                       );

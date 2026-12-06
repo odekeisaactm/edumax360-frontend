@@ -839,7 +839,7 @@ export const onlinePaymentAPI = {
    * Initiate online checkout session
    */
   initiate: async (payload: {
-    payment_type: 'student_funding' | 'staff_funding';
+    payment_type: 'student_funding' | 'staff_funding' | 'parent_funding';
     payment_id: number;
     amount: string | number;
     email?: string; // <-- Added to allow frontend email overrides/fallbacks

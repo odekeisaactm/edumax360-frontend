@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { parentsAPI } from '@/lib/api';
+import ParentWalletPanel from '@/components/finance/ParentWalletPanel';
 import {
   UserCheck, ArrowLeft, Edit3, Trash2, Mail, Phone, MapPin, Calendar,
   Briefcase, AlertCircle, Loader2, Shield, ChevronRight,
@@ -744,6 +745,8 @@ export default function ParentDetailPage() {
                   <InfoRow label="Office Address" value={parent.office_address} />
                 </InfoCard>
               </div>
+
+              <ParentWalletPanel parentId={parentId} />
 
               {/* Wards quick view */}
               {wardsCount > 0 && (

@@ -341,7 +341,10 @@ export interface InventorySetting {
   default_sale_redirect: SaleRedirectTarget;
   auto_print_receipt: boolean;
   // Online store
-  online_out_of_stock?: 'hide' | 'show' | 'preorder';
+  online_store_name?: string;
+  online_out_of_stock?: 'hide' | 'show' | 'preorder' | 'quiet';
+  online_ready_mode?: 'auto' | 'staff';
+  online_pickup_code_type?: 'qr' | 'barcode';
   online_order_expiry_minutes?: number;
   online_store_notice?: string | null;
   online_allow_wallet?: boolean;

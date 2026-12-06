@@ -8,7 +8,7 @@ import { SOFTWARE_NAME } from '@/lib/constants';
 import {
   Home, Eye, CreditCard, Upload, History, Wallet, DollarSign, Store, ShoppingCart,
   User, Users, Phone, LogOut, ChevronDown, ChevronRight, GraduationCap, Award, Layers, Lock, Landmark,
-  MessageCircle, HelpCircle, Bell
+  MessageCircle, HelpCircle, Bell, ArrowRightLeft, UtensilsCrossed
 } from 'lucide-react';
 
 interface NavItem {
@@ -23,7 +23,9 @@ interface NavItem {
 
 export function ParentSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const pathname = usePathname();
-  const { activeModules, logout } = useAuth();
+  const { activeModules, logout, schoolInfo } = useAuth();
+  // Each school names its store (Inventory settings → Online store), e.g. "Uniform Store".
+  const storeName: string = schoolInfo?.store_name || 'School Store';
 
   const isCurrentPath = (href: string) => {
     if (href === '#') return false;
@@ -103,10 +105,22 @@ export function ParentSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: (
       moduleCode: 'finance',
       children: [
         {
-          name: 'Fund Wallet',
+          name: 'Fund Ward Wallet',
           href: '/dashboard/parent/wallet/fund',
           icon: <DollarSign className="h-4 w-4" />,
           current: isCurrentPath('/dashboard/parent/wallet/fund'),
+        },
+        {
+          name: 'Fund My Wallet',
+          href: '/dashboard/parent/wallet/my-wallet',
+          icon: <Wallet className="h-4 w-4" />,
+          current: isCurrentPath('/dashboard/parent/wallet/my-wallet'),
+        },
+        {
+          name: 'Transfer to Ward',
+          href: '/dashboard/parent/wallet/transfer',
+          icon: <ArrowRightLeft className="h-4 w-4" />,
+          current: isCurrentPath('/dashboard/parent/wallet/transfer'),
         },
         {
           name: 'Funding History',
@@ -117,7 +131,7 @@ export function ParentSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: (
       ],
     },
     {
-      name: 'School Store',
+      name: storeName,
       href: '#',
       icon: <ShoppingCart className="h-5 w-5" />,
       moduleCode: 'online_store',
@@ -137,7 +151,7 @@ export function ParentSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: (
       ],
     },
     {
-      name: 'Inventory',
+      name: 'Tuck Shop',
       href: '#',
       icon: <Store className="h-5 w-5" />,
       moduleCode: 'inventory',
@@ -147,6 +161,12 @@ export function ParentSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: (
           href: '/dashboard/parent/inventory/purchases',
           icon: <ShoppingCart className="h-4 w-4" />,
           current: isCurrentPath('/dashboard/parent/inventory/purchases'),
+        },
+        {
+          name: 'Tuckshop Wallet',
+          href: '/dashboard/parent/inventory/tuckshop-wallet',
+          icon: <UtensilsCrossed className="h-4 w-4" />,
+          current: isCurrentPath('/dashboard/parent/inventory/tuckshop-wallet'),
         },
         // You can easily drop in Cafeteria and Inventory Collection here later!
       ],

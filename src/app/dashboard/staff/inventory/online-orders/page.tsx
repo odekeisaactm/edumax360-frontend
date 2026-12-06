@@ -4,7 +4,8 @@
  * Online store orders for the shop.
  *  - Scan the parent's QR (a USB/Bluetooth scanner types it) or type the code
  *    to pull up the order, then "Hand over" to mark it collected.
- *  - Pre-orders show as "Awaiting stock" until marked ready.
+ *  - "Being prepared" (store set to staff-mark-ready) and "Awaiting stock"
+ *    (pre-order / keep-taking-orders) wait until staff mark them ready.
  *  - Managers can cancel (refunds the child's canteen wallet and restocks).
  * Shop attendants only see their own shop; managers see all shops.
  */
@@ -20,6 +21,7 @@ import {
 
 const TABS: { key: StorePartStatus | ''; label: string }[] = [
   { key: 'ready', label: 'Ready for pickup' },
+  { key: 'preparing', label: 'Being prepared' },
   { key: 'awaiting_stock', label: 'Awaiting stock' },
   { key: 'collected', label: 'Collected' },
   { key: 'cancelled', label: 'Cancelled' },
@@ -274,7 +276,10 @@ export default function OnlineOrdersPage() {
                 <p className="text-sm text-rose-700 bg-rose-50 rounded-xl px-3 py-2">Cancelled: {selected.cancel_reason}. {parseFloat(selected.refunded_amount) > 0 ? `${naira(selected.refunded_amount)} refunded to wallet.` : ''}</p>
               )}
               {selected.status === 'awaiting_stock' && (
-                <p className="text-sm text-amber-800 bg-amber-50 rounded-xl px-3 py-2 flex items-start gap-2"><Clock className="h-4 w-4 mt-0.5" /> Paid pre-order. Stock in the items at this shop, then mark it ready — the parent is notified.</p>
+                <p className="text-sm text-amber-800 bg-amber-50 rounded-xl px-3 py-2 flex items-start gap-2"><Clock className="h-4 w-4 mt-0.5" /> Paid, waiting for stock. Stock in the items at this shop, then mark it ready — the parent is emailed with the pickup QR.</p>
+              )}
+              {selected.status === 'preparing' && (
+                <p className="text-sm text-sky-800 bg-sky-50 rounded-xl px-3 py-2 flex items-start gap-2"><Clock className="h-4 w-4 mt-0.5" /> Paid and in stock. Pack it, then mark it ready — the parent is emailed with the pickup QR.</p>
               )}
               {showCancel && (
                 <div className="space-y-2">
@@ -291,13 +296,13 @@ export default function OnlineOrdersPage() {
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="h-4 w-4" />} Hand over (mark collected)
                 </button>
               )}
-              {selected.status === 'awaiting_stock' && !showCancel && (
+              {(selected.status === 'awaiting_stock' || selected.status === 'preparing') && !showCancel && (
                 <button disabled={busy} onClick={() => act(() => storeAdminAPI.markReady(selected.id), 'Marked ready — parent notified')}
                   className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm disabled:opacity-50 flex items-center justify-center gap-2">
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Mark ready for pickup
                 </button>
               )}
-              {canManage && ['ready', 'awaiting_stock'].includes(selected.status) && (
+              {canManage && ['ready', 'preparing', 'awaiting_stock'].includes(selected.status) && (
                 showCancel ? (
                   <div className="flex gap-2">
                     <button onClick={() => setShowCancel(false)} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">Back</button>

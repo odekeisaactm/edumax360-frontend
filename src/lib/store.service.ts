@@ -42,7 +42,9 @@ export interface StoreProduct {
 }
 
 export interface StoreSettings {
-  out_of_stock: 'hide' | 'show' | 'preorder';
+  out_of_stock: 'hide' | 'show' | 'preorder' | 'quiet';
+  /** e.g. "Uniform Store"; defaults to "School Store" */
+  store_name?: string;
   order_expiry_minutes: number;
   notice: string;
   allow_wallet: boolean;
@@ -60,7 +62,7 @@ export interface StoreOrderItem {
   quantity: string; unit_price: string; line_total: string;
 }
 
-export type StorePartStatus = 'awaiting_payment' | 'awaiting_stock' | 'ready' | 'collected' | 'cancelled';
+export type StorePartStatus = 'awaiting_payment' | 'awaiting_stock' | 'preparing' | 'ready' | 'collected' | 'cancelled';
 
 export interface StoreOrderPart {
   id: number;
@@ -94,6 +96,8 @@ export interface StoreOrder {
   paid_at: string | null;
   created_at: string;
   parts: StoreOrderPart[];
+  /** How the pickup code is drawn for the shop's scanner (store setting) */
+  pickup_code_type?: 'qr' | 'barcode';
 }
 
 /** Staff view of one shop's part of an order */
@@ -209,6 +213,7 @@ export const pickupQrText = (code: string) => `STORE:${code}`;
 export const PART_STATUS_STYLE: Record<StorePartStatus, string> = {
   awaiting_payment: 'bg-slate-100 text-slate-600',
   awaiting_stock: 'bg-amber-100 text-amber-800',
+  preparing: 'bg-sky-100 text-sky-800',
   ready: 'bg-emerald-100 text-emerald-800',
   collected: 'bg-blue-100 text-blue-800',
   cancelled: 'bg-rose-100 text-rose-700',
