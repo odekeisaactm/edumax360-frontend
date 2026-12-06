@@ -186,7 +186,7 @@ export default function NewStockTransferPage() {
     setIsSearching(true);
     searchDebounce.current = setTimeout(async () => {
       try {
-        const params: any = { search: searchTerm };
+        const params: any = { search: searchTerm, sellable_only: true };
         if (form.from_location) params.location = Number(form.from_location);
         const res = await inventoryItemAPI.list(params);
         const results = Array.isArray(res) ? res : (res?.results ?? []);
@@ -233,7 +233,7 @@ export default function NewStockTransferPage() {
     }
     showToast('info', `Scanned: ${barcode}. Searching...`);
     try {
-      const params: any = { search: barcode };
+      const params: any = { search: barcode, sellable_only: true };
       if (fromLocationRef.current) params.location = Number(fromLocationRef.current);
       const res = await inventoryItemAPI.list(params);
       const foundItems = Array.isArray(res) ? res : (res?.results ?? []);

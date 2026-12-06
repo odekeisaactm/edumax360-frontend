@@ -191,7 +191,7 @@ export const storeProductAPI = {
     : Promise<{ id: number; name: string; attributes: Record<string, string> }[]> =>
     unwrap(await api.post(`/api/inventory/items/${itemId}/variants/`, { variants })),
   shopProducts: async (locationId: number): Promise<{
-    item_id: number; name: string; category: string; quantity: string; price: string; show_online: boolean; is_active: boolean;
+    item_id: number; name: string; category: string; quantity: string; price: string; show_online: boolean; is_active: boolean; variant_of?: number | null; variant_of_name?: string | null; has_options?: boolean;
   }[]> => unwrap(await api.get(`/api/inventory/locations/${locationId}/products/`)),
   assignToShop: async (locationId: number, data: { item_ids?: number[]; category_id?: number }): Promise<{ assigned: number }> =>
     unwrap(await api.post(`/api/inventory/locations/${locationId}/products/`, data)),

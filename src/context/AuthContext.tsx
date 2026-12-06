@@ -23,8 +23,18 @@ function getCachedSchoolInfo(): any | null {
 function setCachedSchoolInfo(info: any) {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(SCHOOL_INFO_KEY, JSON.stringify(info));
+    localStorage.setItem(SCHOOL_INFO_KEY, JSON.stringify({ ...info, _fetched_at: Date.now() }));
   } catch {}
+}
+
+// The logo and login background are private S3 files whose links are signed and
+// expire (usually after an hour). Refresh well before that, so someone who stays
+// logged in never ends up with a broken logo.
+const SCHOOL_INFO_MAX_AGE = 25 * 60 * 1000;
+
+function schoolInfoIsFresh(): boolean {
+  const c = getCachedSchoolInfo();
+  return !!c && typeof c._fetched_at === 'number' && Date.now() - c._fetched_at < SCHOOL_INFO_MAX_AGE;
 }
 
 function clearCachedSchoolInfo() {
@@ -82,31 +92,36 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     initializeAuth();
   }, []);
 
-  // ── Fetch school info once after auth is ready ────────────────────────────
-  // Only hits the API if cache is empty or stale.
-  // Uses a session flag so we don't refetch on every tab focus.
+  // ── Keep school info fresh ────────────────────────────────────────────────
+  // Shown from cache at once; re-fetched when the cached copy (and its signed
+  // logo link) is older than SCHOOL_INFO_MAX_AGE: on load, when the tab comes
+  // back into view, and on a timer while the page stays open.
   useEffect(() => {
     if (!authReady || !token) return;
-
-    const sessionFetchedKey = 'school_info_fetched_this_session';
-    const alreadyFetched = sessionStorage.getItem(sessionFetchedKey);
-
-    if (alreadyFetched && getCachedSchoolInfo()) {
-      // Cache is warm and we already fetched this session — skip
-      return;
-    }
-
-    schoolInfoAPI.get()
-      .then((info) => {
-        if (info) {
-          setSchoolInfo(info);
-          setCachedSchoolInfo(info);
-          sessionStorage.setItem(sessionFetchedKey, '1');
-        }
-      })
-      .catch(() => {
-        // Silently fall back to cached value — network may be slow
-      });
+    let busy = false;
+    const refresh = () => {
+      if (busy || schoolInfoIsFresh()) return;
+      busy = true;
+      schoolInfoAPI.get()
+        .then((info) => {
+          if (info) {
+            setSchoolInfo(info);
+            setCachedSchoolInfo(info);
+          }
+        })
+        .catch(() => { /* keep the cached copy; network may be slow */ })
+        .finally(() => { busy = false; });
+    };
+    refresh();
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 5 * 60 * 1000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', refresh);
+      window.clearInterval(timer);
+    };
   }, [authReady, token]);
 
   // ── refreshSchoolInfo — call this after saving school info ────────────────

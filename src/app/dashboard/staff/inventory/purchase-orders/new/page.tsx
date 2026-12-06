@@ -141,7 +141,7 @@ export default function NewPurchaseOrderPage() {
     setIsSearching(true);
     searchDebounce.current = setTimeout(async () => {
       try {
-        const res = await inventoryItemAPI.list({ search: searchTerm });
+        const res = await inventoryItemAPI.list({ search: searchTerm , sellable_only: true } as any);
         const results = Array.isArray(res) ? res : (res?.results ?? []);
         setSearchResults(results);
         setShowResults(true);
@@ -180,7 +180,7 @@ export default function NewPurchaseOrderPage() {
   const handleBarcodeScan = async (barcode: string) => {
     showToast('info', `Scanned: ${barcode}. Searching...`);
     try {
-      const res = await inventoryItemAPI.list({ search: barcode });
+      const res = await inventoryItemAPI.list({ search: barcode , sellable_only: true } as any);
       const foundItems = Array.isArray(res) ? res : (res?.results ?? []);
       const exactMatch = foundItems.find((i: InventoryItemList) => i.barcode === barcode);
 

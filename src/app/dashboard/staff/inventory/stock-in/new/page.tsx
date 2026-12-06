@@ -162,7 +162,7 @@ export default function NewStockInPage() {
     setIsSearching(true);
     searchDebounce.current = setTimeout(async () => {
       try {
-        const res = await inventoryItemAPI.list({ search: searchTerm, page_size: 10 });
+        const res = await inventoryItemAPI.list({ search: searchTerm, page_size: 10 , sellable_only: true } as any);
         const results = Array.isArray(res) ? res : (res?.results ?? []);
         setSearchResults(results);
         setShowResults(true);
@@ -204,7 +204,7 @@ export default function NewStockInPage() {
   const handleBarcodeScan = async (barcode: string) => {
     showToast('info', `Scanned: ${barcode}. Searching...`);
     try {
-      const res = await inventoryItemAPI.list({ search: barcode, page_size: 5 });
+      const res = await inventoryItemAPI.list({ search: barcode, page_size: 5 , sellable_only: true } as any);
       const foundItems = Array.isArray(res) ? res : (res?.results ?? []);
       const exactMatch = foundItems.find((i: InventoryItemList) => i.barcode === barcode);
       if (exactMatch) addToCart(exactMatch);

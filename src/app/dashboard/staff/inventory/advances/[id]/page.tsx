@@ -110,7 +110,7 @@ export default function PurchaseAdvanceDetailPage() {
     setIsSearching(true);
     const timer = setTimeout(async () => {
       try {
-        const res = await inventoryItemAPI.list({ search: searchTerm });
+        const res = await inventoryItemAPI.list({ search: searchTerm , sellable_only: true } as any);
         const results = Array.isArray(res) ? res : (res?.results ?? []);
         setSearchResults(results);
         setShowResults(true);

@@ -274,6 +274,21 @@ export const schoolInfoAPI = {
     });
     return response.data;
   },
+
+  /** Login page background photo (replaces the default picture). */
+  uploadLoginBackground: async (file: File): Promise<{ url: string | null }> => {
+    const formData = new FormData();
+    formData.append('image', file);
+    const response = await api.post('/api/school/login-background/', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data.data;
+  },
+
+  /** Remove the login background, going back to the default picture. */
+  removeLoginBackground: async (): Promise<void> => {
+    await api.delete('/api/school/login-background/');
+  },
 };
 
 

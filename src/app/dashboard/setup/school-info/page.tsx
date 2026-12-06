@@ -6,8 +6,90 @@ import { useAuth, useRequireAuth } from '@/context/AuthContext';
 import {
   Building2, Edit3, Upload, Globe, Phone, Mail,
   MapPin, X, Check, AlertCircle, Sparkles, Loader2,
-  ExternalLink,
+  ExternalLink, ImageIcon, Trash2,
 } from 'lucide-react';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
+
+// ─── Login page background ─────────────────────────────────────────────────────
+function LoginBackgroundCard({ url, canEdit, onChange }: { url: string | null; canEdit: boolean; onChange: (url: string | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
+
+  const upload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) { setErr('The image must be under 3 MB.'); return; }
+    setErr(null); setBusy(true);
+    try { const r = await schoolInfoAPI.uploadLoginBackground(file); onChange(r.url); }
+    catch (x: any) { setErr(x?.response?.data?.message || 'Upload failed. Please try again.'); }
+    finally { setBusy(false); }
+  };
+
+  const remove = async () => {
+    const ok = await confirm({
+      title: 'Remove login background?',
+      message: 'The login page will go back to the default picture.',
+      confirmText: 'Remove', tone: 'danger',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try { await schoolInfoAPI.removeLoginBackground(); onChange(null); }
+    catch { setErr('Could not remove it. Please try again.'); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+      {confirmDialog}
+      <div className="flex items-center gap-2 mb-3">
+        <div className="w-7 h-7 bg-indigo-50 rounded-lg flex items-center justify-center">
+          <ImageIcon className="h-3.5 w-3.5 text-indigo-600" />
+        </div>
+        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Login Page Background</p>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_260px] gap-5 items-start">
+        <div className="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-800">
+          <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url('${url || '/images/background.png'}')` }} />
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-slate-900/70 to-indigo-950/75" />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-1/3 h-1/2 bg-white/90 rounded-lg shadow-lg" />
+          </div>
+          <span className="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/40 text-white">
+            {url ? 'Your picture' : 'Default picture'}
+          </span>
+        </div>
+        <div className="space-y-3">
+          <p className="text-sm text-slate-600">Shown behind the login form. A soft dark layer is added so the form stays easy to read.</p>
+          <ul className="text-xs text-slate-500 space-y-1">
+            <li>• Recommended size: <b className="text-slate-700">1920 × 1080</b> (landscape)</li>
+            <li>• JPG, under <b className="text-slate-700">500 KB</b> is best (max 3 MB)</li>
+            <li>• Keep the main subject near the centre</li>
+          </ul>
+          {canEdit && (
+            <div className="flex gap-2">
+              <input id="login-bg-upload" type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={busy} />
+              <label htmlFor="login-bg-upload"
+                className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium border cursor-pointer transition-all ${busy
+                  ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed' : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'}`}>
+                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                {url ? 'Change picture' : 'Upload picture'}
+              </label>
+              {url && (
+                <button onClick={remove} disabled={busy} title="Use the default picture"
+                  className="px-3 rounded-xl border border-rose-100 bg-rose-50 text-rose-600 hover:bg-rose-100 disabled:opacity-50">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          )}
+          {err && <p className="text-xs text-red-500">{err}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ─── Info row component ────────────────────────────────────────────────────────
 function InfoRow({ icon: Icon, iconBg, label, children }: {
@@ -435,6 +517,10 @@ export default function SchoolInfoPage() {
           {si?.address ?? <span className="text-slate-400">Not set</span>}
         </p>
       </div>
+
+      {/* ── Login page background ── */}
+      <LoginBackgroundCard url={si?.login_background ?? null} canEdit={!!canEdit}
+        onChange={url => { setSchoolInfo((prev: any) => prev ? { ...prev, login_background: url } : prev); toast(); }} />
     </div>
   );
 }
