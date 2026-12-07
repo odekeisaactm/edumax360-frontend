@@ -309,6 +309,7 @@ export const textCategoriesAPI = {
     academic_period?: number;
     student_class?: number;   // NEW
     student_kind?: 'normal' | 'special';  // NEW
+    page_size?: number;
   }): Promise<TextResultCategory[]> => {
     const r = await api.get('/api/result/text-categories/', { params });
     return r.data.results || r.data;
@@ -328,8 +329,14 @@ export const textCategoriesAPI = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/result/text-categories/${id}/`);
   },
-  copyFromLastSession: async (session_id: number): Promise<{ copied: number; message: string }> => {
-    const r = await api.post('/api/result/text-categories/copy-from-last-session/', { session_id });
+  /** Copy another term's categories (with fields and classes) into a term. */
+  copyFromTerm: async (academic_period_id: number, source_period_id: number): Promise<{ copied: number; message: string }> => {
+    const r = await api.post('/api/result/text-categories/copy-from-last-session/', { academic_period_id, source_period_id });
+    return r.data;
+  },
+  /** Terms that have categories, with how many. */
+  copySources: async (): Promise<{ academic_period: number; total: number }[]> => {
+    const r = await api.get('/api/result/text-categories/copy-sources/');
     return r.data;
   },
   listFields: async (params?: { category?: number }): Promise<TextResultField[]> => {

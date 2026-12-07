@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { textCategoriesAPI, resultSettingsAPI, academicCalendarAPI, staffAPI, academicAPI } from '@/lib/api';
 import { TextResultCategory, ResultSettings, Staff, AcademicPeriodType, AcademicSessionPeriod, ClassConfiguration } from '@/lib/types';
@@ -829,6 +829,56 @@ function FieldRowEditor({ field, index, categoryStudentKind, allClassConfigs, on
   );
 }
 
+// ─── Copy from another term ────────────────────────────────────────────────────
+const sessionLabel = (p: AcademicSessionPeriod) => `${p.session.start_year}${p.session.separator}${p.session.end_year}`;
+const termLabel = (p: AcademicSessionPeriod) => `${p.period.name}${p.school_section ? ` (${p.school_section.name})` : ''}`;
+
+function CopyFromTermModal({ target, sources, periodLabel, onCopy, onClose }: {
+  target: AcademicSessionPeriod;
+  sources: { period: AcademicSessionPeriod; total: number }[];
+  periodLabel: string;
+  onCopy: (sourceId: number) => Promise<void>;
+  onClose: () => void;
+}) {
+  // Best guess first: the same term in the latest earlier session, else the latest one with categories.
+  const best = sources.find(s => s.period.period.id === target.period.id && s.period.session.start_year < target.session.start_year) || sources[0];
+  const [sourceId, setSourceId] = useState<number | null>(best?.period.id ?? null);
+  const [busy, setBusy] = useState(false);
+  const chosen = sources.find(s => s.period.id === sourceId);
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+        <h3 className="text-lg font-bold text-slate-900">Copy categories</h3>
+        <p className="text-sm text-slate-500 mt-1">
+          Into <span className="font-semibold text-slate-700">{sessionLabel(target)} {termLabel(target)}</span>, with their fields and classes. Teachers are not copied.
+        </p>
+        <label htmlFor="copy-source" className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mt-5 mb-1.5">Copy from</label>
+        <select id="copy-source" value={sourceId ?? ''} onChange={e => setSourceId(Number(e.target.value))} disabled={busy}
+          className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+          {sources.map(({ period, total }) => (
+            <option key={period.id} value={period.id}>
+              {sessionLabel(period)} {termLabel(period)} — {total} categor{total === 1 ? 'y' : 'ies'}
+            </option>
+          ))}
+        </select>
+        <p className="text-xs text-slate-400 mt-2">Categories this {periodLabel.toLowerCase()} already has are skipped.</p>
+        <div className="flex gap-3 mt-6">
+          <button onClick={onClose} disabled={busy}
+            className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl font-medium text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50">
+            Cancel
+          </button>
+          <button disabled={busy || !chosen}
+            onClick={async () => { if (!sourceId) return; setBusy(true); try { await onCopy(sourceId); } finally { setBusy(false); } }}
+            className="flex-1 px-4 py-2.5 rounded-xl font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+            {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Copying...</> : <><Copy className="h-4 w-4" /> Copy</>}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function TextCategoriesPage() {
   const { hasPermission, user } = useAuth();
@@ -849,6 +899,11 @@ export default function TextCategoriesPage() {
   const [teacherModalKey, setTeacherModalKey] = useState(0);
 
   const [selectedSessionPeriodId, setSelectedSessionPeriodId] = useState<number | null>(null);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [periodsLoaded, setPeriodsLoaded] = useState(false);
+  const [copySources, setCopySources] = useState<{ academic_period: number; total: number }[]>([]);
+  const [showCopyModal, setShowCopyModal] = useState(false);
+  const latestFetch = useRef(0);
   const [filterSection, setFilterSection] = useState<number | ''>('');
 
   const [showCategoryModal, setShowCategoryModal] = useState(false);
@@ -912,15 +967,27 @@ export default function TextCategoriesPage() {
       const periodsList = Array.isArray(sessionPeriodsData) ? sessionPeriodsData : [];
       setSessionPeriods(periodsList);
 
-      if (periodsList.length > 0 && scope !== 'fixed') {
-        const currentPeriod = periodsList.find(p => p.is_current);
-        const periodIdToSelect = currentPeriod ? currentPeriod.id : periodsList[0].id;
-        setSelectedSessionPeriodId(periodIdToSelect);
-      }
+      // Start on the current term, like the other result pages.
+      const current = periodsList.find(p => p.is_current && !p.school_section)
+        || periodsList.find(p => p.is_current) || periodsList[0];
+      setSelectedSessionPeriodId(prev => prev ?? current?.id ?? null);
     } catch (err) {
       console.error('Failed to fetch period data:', err);
+    } finally {
+      setPeriodsLoaded(true);
     }
-  }, [scope]);
+  }, []);
+
+  const fetchCopySources = useCallback(async () => {
+    try {
+      const sources = await textCategoriesAPI.copySources();
+      setCopySources(sources);
+      return sources;
+    } catch (err) {
+      console.error('Failed to fetch terms with categories:', err);
+      return null;
+    }
+  }, []);
 
   const fetchSettings = useCallback(async () => {
     try {
@@ -928,14 +995,19 @@ export default function TextCategoriesPage() {
       setSettings(settingsData);
     } catch (err) {
       console.error('Failed to fetch settings:', err);
+    } finally {
+      setSettingsLoaded(true);
     }
   }, []);
 
   const fetchCategories = useCallback(async () => {
+    // Wait for the scope and the current term, so the first list shown is the right one.
+    if (!settingsLoaded || !periodsLoaded) return;
+    const fetchId = ++latestFetch.current;
     setLoading(true);
     setPageError(null);
     try {
-      const params: any = {};
+      const params: any = { page_size: 2000 };
 
       if (scope !== 'fixed' && selectedSessionPeriodId) {
         params.academic_period = selectedSessionPeriodId;
@@ -949,14 +1021,15 @@ export default function TextCategoriesPage() {
         textCategoriesAPI.list(params),
         academicCalendarAPI.listSchoolSections(),
       ]);
+      if (fetchId !== latestFetch.current) return; // a newer choice was made meanwhile
       setCategories(Array.isArray(categoriesData) ? categoriesData : []);
       setSchoolSections(Array.isArray(sectionsData) ? sectionsData : []);
     } catch (err) {
-      setPageError(extractError(err));
+      if (fetchId === latestFetch.current) setPageError(extractError(err));
     } finally {
-      setLoading(false);
+      if (fetchId === latestFetch.current) setLoading(false);
     }
-  }, [scope, selectedSessionPeriodId, filterSection]);
+  }, [scope, selectedSessionPeriodId, filterSection, settingsLoaded, periodsLoaded]);
 
   const fetchAllTeachers = useCallback(async () => {
     if (categories.length > 0) {
@@ -995,7 +1068,8 @@ export default function TextCategoriesPage() {
     }
   }, []);
 
-  useEffect(() => { fetchPeriodData(); }, []);
+  useEffect(() => { fetchPeriodData(); }, [fetchPeriodData]);
+  useEffect(() => { if (!loading && categories.length === 0) fetchCopySources(); }, [loading, categories.length, fetchCopySources]);
   useEffect(() => { fetchSettings(); }, []);
   useEffect(() => { fetchClassConfigs(); }, []);
   useEffect(() => { fetchCategories(); }, [fetchCategories]);
@@ -1178,12 +1252,41 @@ export default function TextCategoriesPage() {
     setCategoryFields(prev => ({ ...prev, [categoryId]: fields }));
   };
 
-  const handleCopyFromLastSession = async () => {
+  // ── Session and term ──
+  const selectedPeriod = sessionPeriods.find(p => p.id === selectedSessionPeriodId) || null;
+  const sessions = useMemo(() => {
+    const seen = new Map<number, AcademicSessionPeriod>();
+    sessionPeriods.forEach(p => { if (!seen.has(p.session.id)) seen.set(p.session.id, p); });
+    return [...seen.values()].sort((a, b) => b.session.start_year - a.session.start_year);
+  }, [sessionPeriods]);
+  const termsInSession = sessionPeriods.filter(p => p.session.id === selectedPeriod?.session.id);
+  const handleSessionChange = (sessionId: number) => {
+    // Keep the same term when switching session, if that session has it.
+    const terms = sessionPeriods.filter(p => p.session.id === sessionId);
+    const same = terms.find(p => p.period.id === selectedPeriod?.period.id && p.school_section?.id === selectedPeriod?.school_section?.id)
+      || terms.find(p => p.period.id === selectedPeriod?.period.id);
+    setSelectedSessionPeriodId((same || terms[0])?.id ?? null);
+  };
+  const availableSources = copySources
+    .map(s => ({ period: sessionPeriods.find(p => p.id === s.academic_period), total: s.total }))
+    .filter((s): s is { period: AcademicSessionPeriod; total: number } => !!s.period && s.period.id !== selectedSessionPeriodId)
+    .sort((a, b) => b.period.session.start_year - a.period.session.start_year || b.period.period.order - a.period.period.order);
+
+  const openCopyModal = async () => {
+    const sources = await fetchCopySources();
+    if (!sources) showToast('error', 'Could not load the other terms. Please try again.');
+    else if (!sources.some(s => s.academic_period !== selectedSessionPeriodId)) {
+      showToast('warn', `No other ${getPeriodTypeLabel().toLowerCase()} has categories to copy.`);
+    } else setShowCopyModal(true);
+  };
+
+  const handleCopyFromTerm = async (sourceId: number) => {
     if (!selectedSessionPeriodId) return;
 
     try {
-      const result = await textCategoriesAPI.copyFromLastSession(selectedSessionPeriodId);
-      showToast('success', result.message);
+      const result = await textCategoriesAPI.copyFromTerm(selectedSessionPeriodId, sourceId);
+      showToast(result.copied ? 'success' : 'warn', result.message);
+      setShowCopyModal(false);
       fetchCategories();
     } catch (err) {
       showToast('error', extractError(err));
@@ -1233,11 +1336,6 @@ export default function TextCategoriesPage() {
     return periodType.singular_name.charAt(0).toUpperCase() + periodType.singular_name.slice(1);
   };
 
-  const getPeriodTypePluralLabel = () => {
-    if (!periodType) return 'Periods';
-    return periodType.plural_name.charAt(0).toUpperCase() + periodType.plural_name.slice(1);
-  };
-
   const getSectionName = (sectionId: number | null | undefined) => {
     if (!sectionId) return 'All Sections';
     return schoolSections.find(s => s.id === sectionId)?.name || 'Unknown';
@@ -1246,7 +1344,7 @@ export default function TextCategoriesPage() {
   const getScopeLabel = () => {
     switch (scope) {
       case 'fixed': return 'Fixed (used forever)';
-      case 'per_session': return `Per Session (copied across sessions, same structure for all ${getPeriodTypePluralLabel()} in a session)`;
+      case 'per_session': return `Per Session (a new ${getPeriodTypeLabel().toLowerCase()} starts with last session's categories for the same ${getPeriodTypeLabel().toLowerCase()})`;
       case 'per_period': return `Per ${getPeriodTypeLabel()} (unique per ${getPeriodTypeLabel().toLowerCase()})`;
       default: return 'Unknown';
     }
@@ -1327,6 +1425,16 @@ export default function TextCategoriesPage() {
         />
       )}
 
+      {showCopyModal && selectedPeriod && availableSources.length > 0 && (
+        <CopyFromTermModal
+          target={selectedPeriod}
+          sources={availableSources}
+          periodLabel={getPeriodTypeLabel()}
+          onCopy={handleCopyFromTerm}
+          onClose={() => setShowCopyModal(false)}
+        />
+      )}
+
       {/* ── Page Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -1354,29 +1462,26 @@ export default function TextCategoriesPage() {
 
       {/* ── Filters ── */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${scope !== 'fixed' ? 'lg:grid-cols-4' : ''}`}>
           {scope !== 'fixed' && (
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
-                {getPeriodTypeLabel()}
-              </label>
-              <select
-                value={selectedSessionPeriodId || ''}
-                onChange={e => setSelectedSessionPeriodId(e.target.value ? Number(e.target.value) : null)}
-                className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white"
-              >
-                <option value="">Select {getPeriodTypeLabel()}</option>
-                {sessionPeriods.map(p => {
-                  const sessionName = `${p.session.start_year}${p.session.separator}${p.session.end_year}`;
-                  const periodName = p.period.name;
-                  return (
-                    <option key={p.id} value={p.id}>
-                      {sessionName} - {periodName}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
+            <>
+              <div>
+                <label htmlFor="cat-session" className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Session</label>
+                <select id="cat-session" value={selectedPeriod?.session.id ?? ''} onChange={e => handleSessionChange(Number(e.target.value))}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                  {sessions.length === 0 && <option value="">No session yet</option>}
+                  {sessions.map(p => <option key={p.session.id} value={p.session.id}>{sessionLabel(p)}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="cat-term" className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">{getPeriodTypeLabel()}</label>
+                <select id="cat-term" value={selectedSessionPeriodId ?? ''} onChange={e => setSelectedSessionPeriodId(Number(e.target.value))}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                  {termsInSession.length === 0 && <option value="">—</option>}
+                  {termsInSession.map(p => <option key={p.id} value={p.id}>{termLabel(p)}{p.is_current ? ' (current)' : ''}</option>)}
+                </select>
+              </div>
+            </>
           )}
           <div>
             <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">School Section</label>
@@ -1387,26 +1492,22 @@ export default function TextCategoriesPage() {
             </select>
           </div>
           <div className="flex items-end">
-            <div className="flex items-center gap-2 w-full">
-              <div className="flex-1 px-3 py-2 bg-slate-50 rounded-xl border border-slate-100">
-                <p className="text-xs text-slate-500">Scope: <span className="font-semibold text-slate-700">{getScopeLabel()}</span></p>
-              </div>
-              {scope === 'per_session' && selectedSessionPeriodId && (
-                <button onClick={handleCopyFromLastSession}
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl text-blue-600 bg-blue-50 border border-blue-100 hover:bg-blue-100 transition-colors whitespace-nowrap">
-                  <Copy className="h-3.5 w-3.5" /> Copy from Last Session
-                </button>
-              )}
-            </div>
+            {scope !== 'fixed' && canCreate && selectedPeriod && (
+              <button onClick={openCopyModal}
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-xl text-blue-600 bg-blue-50 border border-blue-100 hover:bg-blue-100 transition-colors whitespace-nowrap">
+                <Copy className="h-4 w-4" /> Copy from another {getPeriodTypeLabel().toLowerCase()}
+              </button>
+            )}
           </div>
         </div>
+        <p className="text-xs text-slate-500 mt-3">Scope: <span className="font-semibold text-slate-700">{getScopeLabel()}</span></p>
       </div>
 
       {/* ── Current Selection Display (only for non-fixed scope) ── */}
       {scope !== 'fixed' && selectedSessionPeriodId && (
         <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-3 border border-blue-100">
           <p className="text-sm font-medium text-blue-800">
-            Text Result Categories for: {getPeriodTypeLabel()} - {sessionPeriods.find(p => p.id === selectedSessionPeriodId)?.period.name || ''}
+            Text Result Categories for: {selectedPeriod ? `${sessionLabel(selectedPeriod)} ${termLabel(selectedPeriod)}` : ''}
           </p>
         </div>
       )}
@@ -1477,8 +1578,16 @@ export default function TextCategoriesPage() {
               {searchTerm ? 'No categories match your search' : 'No categories found'}
             </h3>
             <p className="text-sm text-slate-400 mb-5">
-              {searchTerm ? 'Try a different search term.' : 'Create your first text result category to get started.'}
+              {searchTerm ? 'Try a different search term.'
+                : scope !== 'fixed' && availableSources.length > 0 ? `This ${getPeriodTypeLabel().toLowerCase()} has none yet. Copy them from an earlier one, or start fresh.`
+                : 'Create your first text result category to get started.'}
             </p>
+            {!searchTerm && canCreate && scope !== 'fixed' && availableSources.length > 0 && (
+              <button onClick={() => setShowCopyModal(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 mr-3 text-sm font-semibold rounded-xl text-blue-700 bg-blue-50 border border-blue-100 hover:bg-blue-100 transition-all">
+                <Copy className="h-4 w-4" /> Copy from another {getPeriodTypeLabel().toLowerCase()}
+              </button>
+            )}
             {!searchTerm && canCreate && (
               <button onClick={() => { setEditingCategory(null); setShowCategoryModal(true); }}
                 className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md shadow-blue-200">
