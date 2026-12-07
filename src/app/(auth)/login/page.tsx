@@ -69,8 +69,8 @@ export default function LoginPage() {
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     setError(null);
 
     try {
@@ -109,7 +109,7 @@ export default function LoginPage() {
       }
 
     } catch (err: any) {
-      if (err.paymentRequired && err.payload) {
+      if (err.paymentRequired && err.payload?.payment_token) {
         setPayModal(err.payload);
         return;
       }
@@ -238,12 +238,9 @@ export default function LoginPage() {
 
       {payModal && (
         <PaySubscriptionModal
-          blockType={payModal.block_type}
-          amountOwed={payModal.amount_owed}
-          wards={payModal.wards || []}
-          parentRef={formData.username}
-          payerEmail=""
+          paymentToken={payModal.payment_token}
           onClose={() => setPayModal(null)}
+          onPaid={() => { setPayModal(null); handleSubmit(); }}
         />
       )}
     </div>
