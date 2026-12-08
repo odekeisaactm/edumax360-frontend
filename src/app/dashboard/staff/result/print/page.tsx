@@ -215,7 +215,10 @@ export default function PrintSelectionPage() {
             link.remove();
             window.URL.revokeObjectURL(url);
 
-            showToast('success', 'Bulk download complete!');
+            const skipped = Number(statusRes.headers['x-skipped-count'] || 0);
+            showToast('success', skipped
+              ? `Download complete. ${skipped} student${skipped === 1 ? ' was' : 's were'} left out (subscription not paid). The names are in the ZIP.`
+              : 'Bulk download complete!');
           } else {
             const text = await statusRes.data.text();
             const data = JSON.parse(text);

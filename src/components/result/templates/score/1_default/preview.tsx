@@ -9,6 +9,7 @@
  */
 
 import React, { useMemo } from 'react';
+import HeadCell from '@/components/result/templates/HeadCell';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import {
   dummySchool, dummyStudent, dummyScoreResult, dummyBehavior,
@@ -238,10 +239,6 @@ export default function DefaultScoreTemplate({
     border: `1px solid ${headerColor}`,
     // Set whiteSpace to normal so text can wrap when rotated!
     whiteSpace: headerDensity === 'vertical' ? 'normal' : 'nowrap',
-    writingMode: headerDensity === 'vertical' ? 'vertical-rl' : 'horizontal-tb',
-    transform: headerDensity === 'vertical' ? 'rotate(180deg)' : 'none',
-    // Lock the height so long phrases hit the wall and wrap to 2 vertical lines
-    height: headerDensity === 'vertical' ? 110 : undefined,
     lineHeight: 1.1,
   };
 
@@ -365,17 +362,17 @@ export default function DefaultScoreTemplate({
             <tr>
               <th style={thLeft}>Subject</th>
               {scoreCols.map((col: any) => (
-                <th key={col.id} style={thStyle} title={col.name}>
+                <HeadCell key={col.id} vertical={headerDensity === 'vertical'} length={102} style={thStyle} title={col.name}>
                   {/* React will naturally wrap this because whiteSpace is normal */}
                   {col.name}<br /><span style={{ fontSize: 9, fontWeight: 400, opacity: 0.75 }}>/{col.max_mark}</span>
-                </th>
+                </HeadCell>
               ))}
-              <th style={thStyle}>Total<br /><span style={{ fontSize: 8.5, fontWeight: 400, opacity: 0.75 }}>({(termType === 'midterm' ? settings.midterm_max_score : 100) || 100})</span></th>
-              <th style={thStyle}>Highest</th>
-              <th style={thStyle}>Lowest</th>
-              <th style={thStyle}>Class Avg</th>
-              <th style={thStyle}>Grade</th>
-              <th style={thStyle}>Remark</th>
+              <HeadCell vertical={headerDensity === 'vertical'} length={102} style={thStyle}>Total<br /><span style={{ fontSize: 8.5, fontWeight: 400, opacity: 0.75 }}>({(termType === 'midterm' ? settings.midterm_max_score : 100) || 100})</span></HeadCell>
+              <HeadCell vertical={headerDensity === 'vertical'} length={102} style={thStyle}>Highest</HeadCell>
+              <HeadCell vertical={headerDensity === 'vertical'} length={102} style={thStyle}>Lowest</HeadCell>
+              <HeadCell vertical={headerDensity === 'vertical'} length={102} style={thStyle}>Class Avg</HeadCell>
+              <HeadCell vertical={headerDensity === 'vertical'} length={102} style={thStyle}>Grade</HeadCell>
+              <HeadCell vertical={headerDensity === 'vertical'} length={102} style={thStyle}>Remark</HeadCell>
             </tr>
           </thead>
           <tbody>

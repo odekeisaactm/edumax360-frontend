@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import HeadCell from '@/components/result/templates/HeadCell';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Cell,
@@ -93,7 +94,6 @@ export default function CumulativeResultTemplate({
     backgroundColor: headerColor, color: '#fff', padding: '6px 4px', textAlign: 'center',
     fontSize: 10, fontWeight: 700, border: `1px solid ${headerColor}`, whiteSpace: 'nowrap',
   };
-  const thVerticalStyle: React.CSSProperties = { ...thStyle, writingMode: 'vertical-rl', transform: 'rotate(180deg)', height: 80, padding: 5 };
   const tdBase: React.CSSProperties = { padding: '5px 4px', border: '1px solid #e2e8f0', textAlign: 'center', fontSize: 11, color: '#1e293b' };
 
   return (
@@ -175,7 +175,7 @@ export default function CumulativeResultTemplate({
               <th style={{ ...thStyle, textAlign: 'left', width: 160 }}>Subject</th>
 
               {isDetailed && periods.map((p: any) => (
-                <th key={p.order} style={thVerticalStyle}>{toTitleCase(p.name)}</th>
+                <HeadCell key={p.order} vertical length={70} style={thStyle}>{toTitleCase(p.name)}</HeadCell>
               ))}
 
               <th style={thStyle}>Total Score</th>

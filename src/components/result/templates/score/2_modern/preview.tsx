@@ -19,6 +19,7 @@
  */
 
 import React, { useMemo } from 'react';
+import HeadCell from '@/components/result/templates/HeadCell';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Cell,
@@ -220,10 +221,6 @@ export default function ModernScoreTemplate({
     fontSize: headerDensity === 'normal' ? 11 : 9.5,
     fontWeight: 700, border: `1px solid ${headerColor}`,
     whiteSpace: 'nowrap',
-    writingMode: headerDensity === 'vertical' ? 'vertical-rl' : 'horizontal-tb',
-    transform: headerDensity === 'vertical' ? 'rotate(180deg)' : 'none',
-    height: headerDensity === 'vertical' ? 60 : undefined,
-    maxWidth: headerDensity === 'vertical' ? 24 : undefined,
   };
   const thLeft: React.CSSProperties = { ...thStyle, textAlign: 'left', writingMode: 'horizontal-tb', transform: 'none', height: undefined };
   const tdBase: React.CSSProperties = { padding: '4px 6px', border: '1px solid #e2e8f0', textAlign: 'center', fontSize: 12, color: '#1e293b', lineHeight: 1.4, verticalAlign: 'middle' };
@@ -330,16 +327,16 @@ export default function ModernScoreTemplate({
                   const displayName = col.name?.length <= 5 ? col.name.toUpperCase() : toTitleCase(col.name);
 
                   return (
-                    <th key={col.id} style={thStyle} title={col.name}>
+                    <HeadCell key={col.id} vertical={headerDensity === 'vertical'} style={thStyle} title={col.name}>
                       {headerDensity === 'vertical' ? displayName : (
                         <>{displayName}<br /><span style={{ fontSize: 8.5, fontWeight: 400, opacity: 0.75 }}>({col.max_mark})</span></>
                       )}
-                    </th>
+                    </HeadCell>
                   );
                 })}
-                <th style={thStyle}>Total<br /><span style={{ fontSize: 8.5, fontWeight: 400, opacity: 0.75 }}>({(termType === 'midterm' ? settings.midterm_max_score : 100) || 100})</span></th>
-                <th style={thStyle}>Grade</th>
-                <th style={thStyle}>Remark</th>
+                <HeadCell vertical={headerDensity === 'vertical'} style={thStyle}>Total<br /><span style={{ fontSize: 8.5, fontWeight: 400, opacity: 0.75 }}>({(termType === 'midterm' ? settings.midterm_max_score : 100) || 100})</span></HeadCell>
+                <HeadCell vertical={headerDensity === 'vertical'} style={thStyle}>Grade</HeadCell>
+                <HeadCell vertical={headerDensity === 'vertical'} style={thStyle}>Remark</HeadCell>
               </tr>
             </thead>
             <tbody>
