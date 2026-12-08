@@ -231,7 +231,7 @@ export default function PaySubscriptionModal({ paymentToken, onClose, onPaid }: 
 
         {bill.method === 'bank_transfer' && !unavailable && (
           <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            Online payment with Paystack is still being set up. For now, please pay by bank transfer to the account below.
+            Online payment with Paystack is still being set up. For now, please pay by bank transfer to the account below, then scroll down and tap <b>&ldquo;I have made the payment&rdquo;</b>.
           </p>
         )}
 
