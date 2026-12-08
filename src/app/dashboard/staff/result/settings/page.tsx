@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 
 // ─── Default form ──────────────────────────────────────────────────────────────
+const SCOPE_LABELS: Record<string, string> = { term: 'This term only', total: 'All fees owed', specific: 'Specific fee' };
+
 const DEFAULT_FORM: Partial<ResultSettings> = {
   allowed_user: 'both',
   text_result_allowed_user: 'both',
@@ -48,7 +50,7 @@ const DEFAULT_FORM: Partial<ResultSettings> = {
   show_midterm_graph: false,
   send_result_via_whatsapp: false,
   whatsapp_result_bot_enabled: false,
-  fee_restriction_scope: 'total',
+  fee_restriction_scope: 'term',
   fee_restriction_type: 'none',
   fee_restriction_value: '0',
   fee_specific: null,
@@ -715,9 +717,15 @@ function SettingsModal({ settings, isSaving, onSave, onClose }: {
                       <div>
                         <label className={labelCls}>Restriction Scope</label>
                         <select value={form.fee_restriction_scope} onChange={e => set('fee_restriction_scope', e.target.value as any)} className={selectCls}>
-                          <option value="total">Total Invoice (all fees)</option>
-                          <option value="specific">Specific Fee Item</option>
+                          <option value="term">This term&apos;s fees only</option>
+                          <option value="total">All fees owed (this term and earlier)</option>
+                          <option value="specific">One specific fee (this term)</option>
                         </select>
+                        <p className="text-xs text-slate-400 mt-1">
+                          {form.fee_restriction_scope === 'total'
+                            ? 'Old debts from past terms and sessions count too.'
+                            : 'Debts from past terms are ignored.'}
+                        </p>
                       </div>
                       <div>
                         <label className={labelCls}>
@@ -1111,7 +1119,7 @@ export default function ResultSettingsPage() {
               <>
                 <SettingRow icon={Globe} iconBg="bg-amber-50 text-amber-600"
                   label="Scope" description="Which fee invoice to check"
-                  value={<span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-1 rounded-lg capitalize">{s.fee_restriction_scope}</span>} />
+                  value={<span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-1 rounded-lg capitalize">{SCOPE_LABELS[s.fee_restriction_scope] || s.fee_restriction_scope}</span>} />
                 {s.fee_restriction_scope === 'specific' && (
                   <SettingRow icon={FileText} iconBg="bg-blue-50 text-blue-600"
                     label="Specific Fee" description="The specific fee to check"
@@ -1200,7 +1208,7 @@ export default function ResultSettingsPage() {
                 { label: 'Send via WhatsApp', value: <StatusBadge value={s.send_result_via_whatsapp} />, desc: 'Notify parents on result publish via WhatsApp' },
                 { label: 'WhatsApp AI Bot', value: <StatusBadge value={s.whatsapp_result_bot_enabled} />, desc: 'AI bot responds to parent result queries' },
                 { label: 'Fee Restriction Type', value: <span className="capitalize text-sm">{s.fee_restriction_type.replace(/_/g, ' ')}</span>, desc: 'How fee payment is checked before showing result' },
-                { label: 'Fee Restriction Scope', value: <span className="capitalize text-sm">{s.fee_restriction_scope}</span>, desc: 'Which fee invoice to check against' },
+                { label: 'Fee Restriction Scope', value: <span className="capitalize text-sm">{SCOPE_LABELS[s.fee_restriction_scope] || s.fee_restriction_scope}</span>, desc: 'Which fee invoice to check against' },
                 ...(s.fee_restriction_scope === 'specific' ? [{ label: 'Specific Fee', value: <span className="text-sm font-semibold">{s.fee_specific_name || 'None Selected'}</span>, desc: 'The specific fee item to check' }] : []),
                 { label: 'Fee Threshold Value', value: <span className="text-sm">{s.fee_restriction_type === 'percentage' ? `${s.fee_restriction_value}%` : s.fee_restriction_type === 'balance' ? `₦${s.fee_restriction_value}` : '—'}</span>, desc: 'Minimum payment % or maximum outstanding balance' },
               ].map(({ label, value, desc }) => (

@@ -57,7 +57,7 @@ export interface ResultSettings {
   send_result_via_whatsapp: boolean;
   whatsapp_result_bot_enabled: boolean;
   // Fee restriction
-  fee_restriction_scope: 'total' | 'specific';
+  fee_restriction_scope: 'term' | 'total' | 'specific';
   fee_restriction_type: 'none' | 'percentage' | 'balance';
   fee_restriction_value: string;                             // DecimalField → string
   fee_specific?: number | null;
