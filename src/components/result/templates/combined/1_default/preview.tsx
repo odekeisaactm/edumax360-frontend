@@ -45,6 +45,7 @@ import {
 } from '@/lib/result-template-dummy-data';
 
 import { getApiUrl } from '@/lib/getApiUrl';
+import { matchTextCategories, ratingKey } from '@/components/result/templates/textMatch';
 
 const API_BASE_URL = typeof window !== 'undefined' ? getApiUrl() : (process.env.NEXT_PUBLIC_API_URL || '');
 
@@ -216,20 +217,11 @@ export default function DefaultCombinedTemplate({
   // by field id — if the categories endpoint and result_data ever disagree on
   // an id for the same field, that field silently won't appear here. That's a
   // backend-side data issue, not something this de-dupe can fix.)
-  const groupedCategories = useMemo(() => {
-    if (activeCategories === null) return [];
-    return activeCategories.map((cat: any) => {
-      const activeFields = cat.fields_list || [];
-      const fieldsForCat: any[] = [];
-      activeFields.forEach((f: any) => {
-        const saved = resultData[String(f.id)];
-        if (saved && saved.field_name) {
-          fieldsForCat.push({ ...saved, field_name: f.name || saved.field_name });
-        }
-      });
-      return { ...cat, fields: fieldsForCat };
-    }).filter(group => group.fields.length > 0);
-  }, [resultData, activeCategories]);
+  const groupedCategories = useMemo(
+    () => (activeCategories === null ? [] : matchTextCategories(activeCategories, resultData, true)),
+    [resultData, activeCategories],
+  );
+  const keyRows = useMemo(() => ratingKey(backendRatingOptions, groupedCategories), [backendRatingOptions, groupedCategories]);
 
   // ============================================================================
   // SHARED DATA
@@ -348,7 +340,7 @@ export default function DefaultCombinedTemplate({
             {[
               ['No. of Times School Opened', attendance.total || '—'],
               ['No. of Times Present', attendance.present || '—'],
-              ['Sex', toTitleCase(student.gender)],
+              ['Sex / DOB', [toTitleCase(student.gender), student.date_of_birth ? new Date(student.date_of_birth).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''].filter(Boolean).join(' · ')],
             ].map(([label, value], i) => (
               <div key={i} style={{ padding: '6px 10px', borderRight: i < 2 ? '1px solid #e2e8f0' : 'none', fontSize: 11, display: 'flex', alignItems: 'center' }}>
                 <span style={{ color: primaryColor, fontWeight: 700, textTransform: 'uppercase', marginRight: 6 }}>{label}:</span>
@@ -428,8 +420,8 @@ export default function DefaultCombinedTemplate({
                         </td>
                       )}
                       <td style={{ ...cellStyle, fontFamily: baseFont, textAlign: 'left' }}>{toTitleCase(field.field_name)}</td>
-                      <td style={{ ...cellStyle, fontFamily: baseFont, textAlign: 'left' }}>{field.comment || '—'}</td>
-                      <td style={{ ...cellStyle, fontFamily: baseFont, textAlign: 'left' }}>{field.rating ? field.rating.toUpperCase() : '—'}</td>
+                      <td style={{ ...cellStyle, fontFamily: baseFont, textAlign: 'left' }}>{field.comment || ''}</td>
+                      <td style={{ ...cellStyle, fontFamily: baseFont, textAlign: 'left' }}>{field.rating ? field.rating.toUpperCase() : ''}</td>
                     </tr>
                   ))
                 ))}
@@ -439,19 +431,19 @@ export default function DefaultCombinedTemplate({
         )}
 
         {/* ══ TEXT KEY ══ */}
-        {showText && groupedCategories.length > 0 && backendRatingOptions.length > 0 && (
+        {showText && groupedCategories.length > 0 && keyRows.length > 0 && (
           <div style={{ padding: '8px', display: 'flex', justifyContent: 'flex-start' }}>
             <div style={{ maxWidth: '340px', width: '100%' }}>
               <h3 style={{ color: primaryColor, fontSize: '14px', margin: '0 0 6px 0', fontWeight: 'bold' }}>KEY</h3>
               <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                 <tbody>
-                  {backendRatingOptions.map((opt: any, idx: number) => (
+                  {keyRows.map((opt, idx: number) => (
                     <tr key={idx}>
                       <td style={{ ...cellStyle, fontFamily: baseFont, width: '120px', backgroundColor: headerColor, color: '#fff', fontWeight: 'bold', fontSize: '11px' }}>
                         {opt.label?.toUpperCase()}
                       </td>
                       <td style={{ ...cellStyle, fontFamily: baseFont, textAlign: 'left', fontSize: '11px', fontWeight: 'normal' }}>
-                        {opt.description || opt.remark || opt.label}
+                        {opt.description}
                       </td>
                     </tr>
                   ))}

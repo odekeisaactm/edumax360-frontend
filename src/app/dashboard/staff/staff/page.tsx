@@ -346,7 +346,7 @@ export default function StaffListPage() {
         ) : (
           <>
             {/* Table header */}
-            <div className="grid grid-cols-[2rem_1fr_140px_110px_100px_90px] items-center gap-3 px-5 py-3 bg-slate-50/60 border-b border-slate-100">
+            <div className="hidden md:grid md:grid-cols-[2rem_1fr_140px_110px_100px_90px] items-center gap-3 px-5 py-3 bg-slate-50/60 border-b border-slate-100">
               <span className="w-8" />
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Staff Member</span>
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Department</span>
@@ -367,7 +367,7 @@ export default function StaffListPage() {
 
                  return (
                   <div key={s.id}
-                    className="grid grid-cols-[2rem_1fr_140px_110px_100px_90px] items-center gap-3 px-5 py-3.5 hover:bg-slate-50/50 transition-colors">
+                    className="grid grid-cols-[2rem_minmax(0,1fr)_auto] md:grid-cols-[2rem_1fr_140px_110px_100px_90px] items-center gap-3 px-4 md:px-5 py-3.5 hover:bg-slate-50/50 transition-colors">
 
                     {/* Avatar */}
                     {s.image ? (
@@ -390,16 +390,24 @@ export default function StaffListPage() {
                           </span>
                         )}
                       </div>
+                      {/* Phones: department and status here, as there is no room for their columns */}
+                      <div className="md:hidden flex items-center gap-2 mt-1 flex-wrap">
+                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold border ${status.bg} ${status.text} ${status.border}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${status.dot}`} />
+                          {status.label}
+                        </span>
+                        {deptName !== '—' && <span className="text-[11px] text-slate-400 truncate max-w-[9rem]">{deptName}</span>}
+                      </div>
                     </div>
 
                     {/* Department */}
-                    <div className="flex items-center gap-1.5 min-w-0">
+                    <div className="hidden md:flex items-center gap-1.5 min-w-0">
                       <Building2 className="h-3.5 w-3.5 text-slate-300 flex-shrink-0" />
                       <span className="text-xs text-slate-500 truncate max-w-[110px]">{deptName}</span>
                     </div>
 
                     {/* Type */}
-                    <div className="min-w-0">
+                    <div className="hidden md:block min-w-0">
                       {type ? (
                         <span className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${type.bg} ${type.color} ${type.border}`}>
                           {type.label}
@@ -410,7 +418,7 @@ export default function StaffListPage() {
                     </div>
 
                     {/* Status */}
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${status.bg} ${status.text} ${status.border}`}>
+                    <span className={`hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${status.bg} ${status.text} ${status.border}`}>
                       <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${status.dot}`} />
                       {status.label}
                     </span>

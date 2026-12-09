@@ -132,6 +132,7 @@ function Section({ icon, iconBg, title, subtitle, required, open, onToggle, chil
 
 // ─── Form State Interface ───────────────────────────────────────────────────────
 interface FormData {
+  registration_number: string;
   first_name: string;
   middle_name: string;
   last_name: string;
@@ -214,6 +215,7 @@ export default function StudentCreatePage() {
 
   // Form data with defaults
   const [formData, setFormData] = useState<FormData>({
+    registration_number: '',
     first_name: '',
     middle_name: '',
     last_name: '',
@@ -241,6 +243,8 @@ export default function StudentCreatePage() {
 
   const canCreate = user?.is_superuser || hasPermission('student_management.add_studentmodel');
   const showUserForm = settings?.show_user_form === true;
+  // The school numbers students itself: staff type the registration number.
+  const manualRegNo = settings?.auto_generate_student_id === false;
   const useClassSections = academicSettings?.use_class_sections === true;
 
   // ── Load reference data ──
@@ -631,6 +635,10 @@ export default function StudentCreatePage() {
   const validateForm = (): boolean => {
     const errors: Partial<Record<keyof FormData, string>> = {};
 
+    if (manualRegNo && !formData.registration_number.trim()) {
+      errors.registration_number = 'Registration number is required';
+    }
+
     if (!formData.first_name.trim()) {
       errors.first_name = 'First name is required';
     }
@@ -660,7 +668,7 @@ export default function StudentCreatePage() {
 
     if (Object.keys(errors).length > 0) {
       setError('Please fix the errors before submitting');
-      if (errors.first_name || errors.last_name || errors.gender) {
+      if (errors.registration_number || errors.first_name || errors.last_name || errors.gender) {
         setOpenSections(prev => ({ ...prev, basic: true }));
       }
       if (errors.current_class || errors.relationship_with_parent) {
@@ -720,6 +728,11 @@ export default function StudentCreatePage() {
         }, 1500);
     } catch (error: any) {
       setError(extractError(error));
+      const regErr = error?.response?.data?.details?.registration_number;
+      if (regErr) {
+        setFieldErrors(prev => ({ ...prev, registration_number: Array.isArray(regErr) ? regErr[0] : String(regErr) }));
+        setOpenSections(prev => ({ ...prev, basic: true }));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -1178,8 +1191,30 @@ export default function StudentCreatePage() {
           required
           open={openSections.basic}
           onToggle={() => toggleSection('basic')}
-          error={fieldErrors.first_name || fieldErrors.last_name || fieldErrors.gender}
+          error={fieldErrors.registration_number || fieldErrors.first_name || fieldErrors.last_name || fieldErrors.gender}
         >
+          {manualRegNo && (
+            <div className="mb-4 sm:max-w-xs">
+              <label htmlFor="reg-no" className={labelCls}>
+                Registration Number <span className="text-red-500 normal-case">*</span>
+              </label>
+              <input
+                id="reg-no"
+                className={`${inputCls} font-mono ${fieldErrors.registration_number ? 'border-red-400 ring-2 ring-red-200' : ''}`}
+                placeholder={`e.g. ${settings?.student_id_prefix || 'STU'}-0001`}
+                value={formData.registration_number}
+                onChange={(e) => handleInputChange('registration_number', e.target.value)}
+                autoComplete="off"
+              />
+              {fieldErrors.registration_number ? (
+                <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" /> {fieldErrors.registration_number}
+                </p>
+              ) : (
+                <p className="text-xs text-slate-400 mt-1">Your school gives out its own numbers, so type it here.</p>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className={labelCls}>

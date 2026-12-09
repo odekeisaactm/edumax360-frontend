@@ -24,6 +24,7 @@ import {
 } from '@/lib/result-template-dummy-data';
 
 import { getApiUrl } from '@/lib/getApiUrl';
+import { matchTextCategories } from '@/components/result/templates/textMatch';
 
 const API_BASE_URL = typeof window !== 'undefined' ? getApiUrl() : (process.env.NEXT_PUBLIC_API_URL || '');
 
@@ -185,25 +186,7 @@ export default function DefaultTextTemplate({
     }
 
     // Filter strictly by the current active configuration
-    return activeCategories.map((cat: any) => {
-      const activeFields = cat.fields_list || [];
-      const fieldsForCat: any[] = [];
-
-      activeFields.forEach((f: any) => {
-        const saved = rawData[String(f.id)];
-        if (saved) {
-          fieldsForCat.push({
-            ...saved,
-            field_name: f.name || saved.field_name
-          });
-        }
-      });
-
-      return {
-        name: cat.name,
-        fields: fieldsForCat
-      };
-    }).filter(group => group.fields.length > 0);
+    return matchTextCategories(activeCategories, rawData).map(c => ({ name: c.name, fields: c.fields }));
   }, [result.result_data, activeCategories]);
 
   // ── Flat List of Comment Rows ───────────────────────────────────────────────
