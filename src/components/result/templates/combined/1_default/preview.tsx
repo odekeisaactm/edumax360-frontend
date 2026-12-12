@@ -416,10 +416,10 @@ export default function DefaultCombinedTemplate({
                     <tr key={`${catIndex}-${fieldIndex}`} className="avoid-break" style={{ ...avoidBreak, backgroundColor: catIndex % 2 === 0 ? '#fff' : secondaryColor }}>
                       {fieldIndex === 0 && (
                         <td rowSpan={cat.fields.length} style={{ ...cellStyle, fontFamily: baseFont, backgroundColor: headerColor, color: '#fff', fontWeight: 'bold', fontSize: '14px', verticalAlign: 'middle' }}>
-                          {toTitleCase(cat.name)}
+                          {cat.name}
                         </td>
                       )}
-                      <td style={{ ...cellStyle, fontFamily: baseFont, textAlign: 'left' }}>{toTitleCase(field.field_name)}</td>
+                      <td style={{ ...cellStyle, fontFamily: baseFont, textAlign: 'left' }}>{field.field_name}</td>
                       <td style={{ ...cellStyle, fontFamily: baseFont, textAlign: 'left' }}>{field.comment || ''}</td>
                       <td style={{ ...cellStyle, fontFamily: baseFont, textAlign: 'left' }}>{field.rating ? field.rating.toUpperCase() : ''}</td>
                     </tr>
