@@ -10,6 +10,7 @@ import {
   AlertTriangle, AlertCircle, Check, X, Loader2,
   User, Phone, MapPin, Briefcase, SlidersHorizontal, Star, Key,
 } from 'lucide-react';
+import TitleSelect from '@/components/parent/TitleSelect';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const inputCls =
@@ -105,6 +106,7 @@ function Section({ icon, iconBg, title, subtitle, required, open, onToggle, chil
 
 // ─── Form State ───────────────────────────────────────────────────────────────
 interface FormState {
+  title: string;
   first_name: string;
   middle_name: string;
   last_name: string;
@@ -123,7 +125,7 @@ interface FormState {
 }
 
 const EMPTY_FORM: FormState = {
-  first_name: '', middle_name: '', last_name: '', gender: '', religion: '',
+  title: '', first_name: '', middle_name: '', last_name: '', gender: '', religion: '',
   email: '', mobile: '', address: '',
   state: '', lga: '',
   occupation: '', company_name: '', company_address: '',
@@ -423,12 +425,16 @@ export default function RegisterGuardianPage() {
           icon={<User className="h-5 w-5 text-white" />}
           iconBg="bg-gradient-to-br from-blue-500 to-blue-700"
           title="Basic Information"
-          subtitle="Full name, gender and religion"
+          subtitle="Title, full name, gender and religion"
           required
           open={openSections.basic}
           onToggle={() => toggleSection('basic')}
         >
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className={labelCls}>Title</label>
+              <TitleSelect className={inputCls} value={form.title} onChange={(v) => handleChange('title', v)} />
+            </div>
             <div>
               <label className={labelCls}>First Name <span className="text-red-500 normal-case">*</span></label>
               <input className={inputCls} placeholder="e.g. Amaka" value={form.first_name}
@@ -790,7 +796,7 @@ export default function RegisterGuardianPage() {
                   <>
                     <p className="text-xs font-bold text-slate-800 truncate">
                       {form.first_name || form.last_name
-                        ? [form.first_name, form.middle_name, form.last_name].filter(Boolean).join(' ')
+                        ? [form.title, form.first_name, form.middle_name, form.last_name].filter(Boolean).join(' ')
                         : 'New Guardian'}
                     </p>
                     <p className="text-[11px] text-slate-400 truncate">{form.email || form.mobile || 'No contact info yet'}</p>

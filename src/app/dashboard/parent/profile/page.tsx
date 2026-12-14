@@ -6,6 +6,7 @@ import {
   User, Phone, Briefcase, Camera, Loader2, Save, 
   CheckCircle2, AlertCircle, X, Check, Edit3
 } from 'lucide-react';
+import TitleSelect from '@/components/parent/TitleSelect';
 
 let _toastId = 0;
 interface ToastItem { id: number; type: 'success' | 'error'; message: string; }
@@ -215,10 +216,11 @@ export default function ParentProfilePage() {
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Title</label>
                   {isEditing ? (
-                    <select name="title" value={formData.title} onChange={handleChange} className={inputClasses}>
-                      <option value="">Select...</option>
-                      {['Mr', 'Mrs', 'Miss', 'Dr'].map(t => <option key={t} value={t}>{t}</option>)}
-                    </select>
+                    <TitleSelect
+                      className={inputClasses}
+                      value={formData.title}
+                      onChange={title => setFormData(prev => ({ ...prev, title }))}
+                    />
                   ) : (
                     <div className={inputClasses}>{formData.title || '—'}</div>
                   )}
