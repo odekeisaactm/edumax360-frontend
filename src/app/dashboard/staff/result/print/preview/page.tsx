@@ -3,13 +3,13 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import nextDynamic from 'next/dynamic';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import {
   Loader2, AlertCircle, ArrowLeft, ChevronLeft, ChevronRight,
   Download, Printer, X, CheckCircle2, AlertTriangle, Mail, CheckCircle
 } from 'lucide-react';
+import { resultTemplateComponents, DEFAULT_RESULT_TEMPLATE } from '@/components/result/templates/registry';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 interface PrintData {
@@ -98,36 +98,7 @@ function ToastStack({ toasts, onDismiss }: { toasts: ToastItem[]; onDismiss: (id
 }
 
 // Template component mapping
-const templateComponents: Record<string, any> = {
-  'score_1_default': nextDynamic(() => import('@/components/result/templates/score/1_default/preview'), {
-    loading: () => <div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" />Loading template...</div>,
-    ssr: false,
-  }),
-  'score_2_modern': nextDynamic(() => import('@/components/result/templates/score/2_modern/preview'), {
-    loading: () => <div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" />Loading template...</div>,
-    ssr: false,
-  }),
-  'score_3_minimal': nextDynamic(() => import('@/components/result/templates/score/3_minimal/preview'), {
-    loading: () => <div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" />Loading template...</div>,
-    ssr: false,
-  }),
-  'score_4_detailed': nextDynamic(() => import('@/components/result/templates/score/4_detailed/preview'), {
-    loading: () => <div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" />Loading template...</div>,
-    ssr: false,
-  }),
-  'text_1_default': nextDynamic(() => import('@/components/result/templates/text/1_default/preview'), {
-    loading: () => <div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" />Loading template...</div>,
-    ssr: false,
-  }),
-  'text_2_modern': nextDynamic(() => import('@/components/result/templates/text/2_modern/preview'), {
-    loading: () => <div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" />Loading template...</div>,
-    ssr: false,
-  }),
-  'combined_1_default': nextDynamic(() => import('@/components/result/templates/combined/1_default/preview'), {
-    loading: () => <div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" />Loading template...</div>,
-    ssr: false,
-  }),
-};
+const templateComponents = resultTemplateComponents;
 
 type ReportMode = 'term' | 'cumulative' | 'both';
 
@@ -355,7 +326,10 @@ export default function ResultPreviewPage() {
   };
 
   const templateId = getTemplateId();
-  const TemplateComponent = templateId ? templateComponents[templateId] : null;
+  const TemplateComponent =
+    (templateId && templateComponents[templateId]) ||
+    (data ? templateComponents[DEFAULT_RESULT_TEMPLATE[data.result.result_type]] : null) ||
+    null;
 
   if (loading) {
     return (

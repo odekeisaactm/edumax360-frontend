@@ -135,6 +135,7 @@ function Section({ icon, iconBg, title, subtitle, required, open, onToggle, chil
 
 // ─── Form State Interface ───────────────────────────────────────────────────────
 interface FormData {
+  registration_number: string;
   first_name: string;
   middle_name: string;
   last_name: string;
@@ -222,6 +223,7 @@ export default function StudentUpdatePage() {
 
   // Form data with defaults
   const [formData, setFormData] = useState<FormData>({
+    registration_number: '',
     first_name: '',
     middle_name: '',
     last_name: '',
@@ -248,6 +250,8 @@ export default function StudentUpdatePage() {
 
   const canEdit = user?.is_superuser || hasPermission('student_management.add_studentmodel');
   const showUserForm = settings?.show_user_form === true;
+  // The school types its own numbers, so staff can correct one here too.
+  const manualRegNo = settings?.auto_generate_student_id === false;
   const useClassSections = academicSettings?.use_class_sections === true;
 
   // ── Load reference data and student ──
@@ -376,6 +380,7 @@ export default function StudentUpdatePage() {
       const utilityIds = studentData.utilities?.map((u: any) => typeof u === 'number' ? u : u.id) || [];
 
       setFormData({
+        registration_number: studentData.registration_number || '',
         first_name: studentData.first_name || '',
         middle_name: studentData.middle_name || '',
         last_name: studentData.last_name || '',
@@ -674,6 +679,10 @@ export default function StudentUpdatePage() {
   const validateForm = (): boolean => {
     const errors: Partial<Record<keyof FormData, string>> = {};
 
+    if (manualRegNo && !formData.registration_number.trim()) {
+      errors.registration_number = 'Registration number is required';
+    }
+
     if (!formData.first_name.trim()) {
       errors.first_name = 'First name is required';
     }
@@ -694,7 +703,7 @@ export default function StudentUpdatePage() {
 
     if (Object.keys(errors).length > 0) {
       setError('Please fix the errors before submitting');
-      if (errors.first_name || errors.last_name || errors.gender) {
+      if (errors.registration_number || errors.first_name || errors.last_name || errors.gender) {
         setOpenSections(prev => ({ ...prev, basic: true }));
       }
       if (errors.current_class || errors.relationship_with_parent) {
@@ -721,7 +730,10 @@ export default function StudentUpdatePage() {
       const submitData = new FormData();
 
       Object.entries(formData).forEach(([key, value]) => {
-          if (key === 'utility_ids') {
+          if (key === 'registration_number') {
+            // Only the school's own numbers are typed; generated ones are left alone.
+            if (manualRegNo) submitData.append(key, (value as string).trim());
+          } else if (key === 'utility_ids') {
             (value as number[]).forEach(id => submitData.append('utility_ids', String(id)));
           } else if (key === 'is_special_need') {
             submitData.append(key, value ? 'true' : 'false');
@@ -750,6 +762,11 @@ export default function StudentUpdatePage() {
         router.push(`/dashboard/staff/students/${studentId}`);
       }, 1500);
     } catch (error: any) {
+      const regErr = error?.response?.data?.details?.registration_number;
+      if (regErr) {
+        setFieldErrors(prev => ({ ...prev, registration_number: Array.isArray(regErr) ? regErr[0] : String(regErr) }));
+        setOpenSections(prev => ({ ...prev, basic: true }));
+      }
       setError(extractError(error));
     } finally {
       setSubmitting(false);
@@ -1312,8 +1329,32 @@ export default function StudentUpdatePage() {
           required
           open={openSections.basic}
           onToggle={() => toggleSection('basic')}
-          error={fieldErrors.first_name || fieldErrors.last_name || fieldErrors.gender}
+          error={fieldErrors.registration_number || fieldErrors.first_name || fieldErrors.last_name || fieldErrors.gender}
         >
+          <div className="mb-4 sm:max-w-xs">
+            <label htmlFor="reg-no" className={labelCls}>
+              Registration Number {manualRegNo && <span className="text-red-500 normal-case">*</span>}
+            </label>
+            {manualRegNo ? (
+              <input
+                id="reg-no"
+                className={`${inputCls} font-mono ${fieldErrors.registration_number ? 'border-red-400 ring-2 ring-red-200' : ''}`}
+                placeholder={`e.g. ${settings?.student_id_prefix || 'STU'}-0001`}
+                value={formData.registration_number}
+                onChange={(e) => handleInputChange('registration_number', e.target.value)}
+                autoComplete="off"
+              />
+            ) : (
+              <input id="reg-no" className={`${inputCls} font-mono bg-slate-50 text-slate-500`} value={formData.registration_number} readOnly />
+            )}
+            {fieldErrors.registration_number ? (
+              <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                <AlertCircle className="h-3 w-3" /> {fieldErrors.registration_number}
+              </p>
+            ) : !manualRegNo && (
+              <p className="text-xs text-slate-400 mt-1">Given out automatically, so it can't be changed here.</p>
+            )}
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className={labelCls}>
