@@ -309,6 +309,8 @@ export default function ConsolidatedExpensePage() {
   const [periodId, setPeriodId]             = useState('');
   const [startDate, setStartDate]           = useState('');
   const [endDate, setEndDate]               = useState('');
+  // 'date' = by expense date (default); 'entered' = newest entered first, so backdated entries show at the top
+  const [sortBy, setSortBy]                 = useState<'date' | 'entered'>('date');
 
   const [data, setData]                     = useState<Expense[]>([]);
   const [total, setTotal]                   = useState(0);
@@ -387,6 +389,7 @@ export default function ConsolidatedExpensePage() {
 
   const buildParams = useCallback(() => {
     const params: Record<string, any> = { page, page_size: PAGE_SIZE };
+    params.ordering = sortBy === 'entered' ? '-created_at' : '-expense_date,-created_at';
     if (categoryFilter) params.category = categoryFilter;
     if (currencyFilter) params.currency = currencyFilter;
     if (searchQuery.trim()) params.search = searchQuery.trim();
@@ -395,7 +398,7 @@ export default function ConsolidatedExpensePage() {
     if (startDate) params.start_date = startDate;
     if (endDate) params.end_date = endDate;
     return params;
-  }, [page, categoryFilter, currencyFilter, searchQuery, sessionId, periodId, startDate, endDate]);
+  }, [page, categoryFilter, currencyFilter, searchQuery, sessionId, periodId, startDate, endDate, sortBy]);
 
   const fetchData = useCallback(async () => {
     if (!canViewExpense || !refsLoaded) return;
@@ -417,7 +420,7 @@ export default function ConsolidatedExpensePage() {
   }, [buildParams, canViewExpense, refsLoaded]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
-  useEffect(() => { setPage(1); }, [categoryFilter, currencyFilter, searchQuery, sessionId, periodId, startDate, endDate]);
+  useEffect(() => { setPage(1); }, [categoryFilter, currencyFilter, searchQuery, sessionId, periodId, startDate, endDate, sortBy]);
 
   const autoOpenedRef = useRef(false);
   useEffect(() => {
@@ -552,6 +555,10 @@ export default function ConsolidatedExpensePage() {
 
         <div className="flex flex-col sm:flex-row items-center gap-3 justify-between">
           <div className="flex items-center gap-2 w-full sm:w-auto">
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as 'date' | 'entered')} title="Order of the list" aria-label="Sort expenses" className="w-full sm:w-auto px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg sm:rounded-xl bg-white outline-none focus:ring-2 focus:ring-red-500 font-medium">
+              <option value="date">By expense date</option>
+              <option value="entered">Newest entered first</option>
+            </select>
             <select value={sessionId} onChange={(e) => { setSessionId(e.target.value); setPeriodId(''); }} className="w-full sm:w-auto px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg sm:rounded-xl bg-white outline-none focus:ring-2 focus:ring-red-500 font-medium">
               <option value="">All Sessions</option>
               {sessions.map(s => <option key={s.id} value={s.id}>{s.start_year}/{s.end_year}</option>)}
