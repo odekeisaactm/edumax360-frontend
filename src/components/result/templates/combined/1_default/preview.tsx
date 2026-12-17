@@ -50,6 +50,8 @@ import { matchTextCategories, ratingKey } from '@/components/result/templates/te
 const API_BASE_URL = typeof window !== 'undefined' ? getApiUrl() : (process.env.NEXT_PUBLIC_API_URL || '');
 
 interface CombinedTemplateProps {
+  /** Areas and aspects sent with the result, so parents and students don't need the staff-only list. */
+  textCategories?:     any[];
   student?:            any;
   result?:             any;
   settings?:           any;
@@ -115,6 +117,7 @@ export default function DefaultCombinedTemplate({
   fieldList:          fieldListProp,
   subjectList:        subjectListProp,
   ratingOptions:      ratingOptionsProp,
+  textCategories,
   periodId,
   sections            = 'full',
 }: CombinedTemplateProps) {
@@ -194,6 +197,7 @@ export default function DefaultCombinedTemplate({
   const [activeCategories, setActiveCategories] = useState<any[] | null>(null);
 
   useEffect(() => {
+    if (Array.isArray(textCategories)) { setActiveCategories(textCategories); return; }
     if (isPreview) return;
     if (!resolvedPeriodId) return;
 
@@ -209,7 +213,7 @@ export default function DefaultCombinedTemplate({
     }).catch(err => console.error(err));
 
     return () => { cancelled = true; };
-  }, [isPreview, resolvedPeriodId, resolvedClassId]);
+  }, [isPreview, resolvedPeriodId, resolvedClassId, textCategories]);
 
   // groupedCategories is the single source of truth for BOTH the topics-covered
   // cards and the achievement table: only categories that actually have a

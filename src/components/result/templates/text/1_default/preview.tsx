@@ -29,6 +29,8 @@ import { matchTextCategories } from '@/components/result/templates/textMatch';
 const API_BASE_URL = typeof window !== 'undefined' ? getApiUrl() : (process.env.NEXT_PUBLIC_API_URL || '');
 
 interface TextTemplateProps {
+  /** Areas and aspects sent with the result, so parents and students don't need the staff-only list. */
+  textCategories?:     any[];
   student?:            any;
   result?:             any;
   settings?:           any;
@@ -95,6 +97,7 @@ export default function DefaultTextTemplate({
   schoolInfo,
   school_info,
   periodId,
+  textCategories,
   ...props
 }: TextTemplateProps) {
 
@@ -147,6 +150,7 @@ export default function DefaultTextTemplate({
   const [activeCategories, setActiveCategories] = React.useState<any[] | null>(null);
 
   React.useEffect(() => {
+    if (Array.isArray(textCategories)) { setActiveCategories(textCategories); return; }
     if (isPreview) return;
     if (!resolvedPeriodId) return;
 
@@ -164,7 +168,7 @@ export default function DefaultTextTemplate({
     }).catch(err => console.error(err));
 
     return () => { cancelled = true; };
-  }, [isPreview, resolvedPeriodId]);
+  }, [isPreview, resolvedPeriodId, textCategories]);
 
   const groupedCategories = useMemo(() => {
     const rawData = result.result_data || {};

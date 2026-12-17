@@ -391,6 +391,7 @@ export default function ParentResultViewPage() {
               schoolInfo={data.school_info}
               fieldList={data.field_list}
               ratingOptions={data.rating_options}
+              textCategories={data.text_categories}
             />
           </div>
         ) : (

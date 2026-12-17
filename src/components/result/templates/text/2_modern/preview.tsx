@@ -6,6 +6,8 @@ import { matchTextCategories } from '@/components/result/templates/textMatch';
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 interface TextTemplateProps {
+  /** Areas and aspects sent with the result, so parents and students don't need the staff-only list. */
+  textCategories?:     any[];
   student?:            any;
   result?:             any;
   settings?:           any;
@@ -69,6 +71,7 @@ export default function ModernTextTemplate({
   behavior_ratings,
   schoolInfo,
   school_info,
+  textCategories,
   ...props
 }: TextTemplateProps) {
 
@@ -117,6 +120,7 @@ export default function ModernTextTemplate({
   const [activeCategories, setActiveCategories] = React.useState<any[] | null>(null);
 
   React.useEffect(() => {
+    if (Array.isArray(textCategories)) { setActiveCategories(textCategories); return; }
     if (isPreview) return;
     import('@/lib/api').then(({ textCategoriesAPI }) => {
        const params: any = {};
@@ -128,7 +132,7 @@ export default function ModernTextTemplate({
          setActiveCategories(Array.isArray(data) ? data : []);
        }).catch(err => console.error("Failed to load text categories", err));
     }).catch(err => console.error(err));
-  }, [isPreview, result]);
+  }, [isPreview, result, textCategories]);
 
   const groupedCategories = useMemo(() => {
     const rawData = result.result_data || {};
